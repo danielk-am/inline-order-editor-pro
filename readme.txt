@@ -2,9 +2,9 @@
 Contributors: danielkam1
 Tags: woocommerce, phone orders, manual orders, order discount, repeat order
 Requires at least: 6.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.6
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,7 +50,7 @@ Save order changes before relying on a final PDF. An export does not charge a cu
 
 == Installation ==
 
-1. Install and activate WooCommerce and Alkamy Order Editor for WooCommerce. Use the current Free 1.0.10-alpha package with Pro 1.3.6.
+1. Install and activate WooCommerce and Alkamy Order Editor for WooCommerce. Use the current Free 1.0.10-alpha package with Pro 1.4.0.
 2. Upload the Pro ZIP under Plugins > Add Plugin > Upload Plugin, then activate it.
 3. Set your logo and business details under WooCommerce > Invoicing > Document branding and PDF layouts.
 4. Open an order and enable Invoicing mode. Edit the sections and save the order.
@@ -104,6 +104,10 @@ Stripe terms: https://stripe.com/legal
 5. Preview and download buttons for each document.
 
 == Changelog ==
+
+= 1.4.0 =
+* Unify the WooCommerce > Invoicing admin screen on the WordPress Design System (WPDS) Admin UI Page header, ThemeProvider tokens, flush DataViews document layout overview, and quiet Alkamy branded footer.
+* Preserve all existing nonce-protected server-side invoicing settings, document branding, section presets, local PDF rendering, and Stripe Connect flows unchanged.
 
 = 1.3.6 =
 * Make Pro free and open source: Pro identifies additional features, not a paid tier.
