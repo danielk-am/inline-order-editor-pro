@@ -3,7 +3,7 @@
  * Plugin Name: Alkamy Order Editor Pro for WooCommerce
  * Plugin URI: https://danielk.am
  * Description: Adds order workflows and an alpha invoicing/PDF workspace to Alkamy Order Editor for WooCommerce.
- * Version: 1.3.6
+ * Version: 1.4.0
  * Requires at least: 6.8
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
@@ -22,7 +22,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'IOEFWP_VERSION', '1.3.6' );
+define( 'IOEFWP_VERSION', '1.4.0' );
 define( 'IOEFWP_PLUGIN_FILE', __FILE__ );
 
 add_action(

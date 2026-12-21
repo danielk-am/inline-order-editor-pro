@@ -1,4 +1,6 @@
-/build
+/build/inline-order-editor-pro
+/build/marketplace
+/build/quality
 /.claude
 *.zip
 .DS_Store
