@@ -83,6 +83,10 @@ jobs:
           else
             wp plugin install woocommerce --version="$WOO_VERSION" --activate --path=wp
           fi
+          # Clear WooCommerce's activation redirect transient and complete its
+          # first-boot pass so WP-CLI 3.x does not swallow the next command with exit(0).
+          wp transient delete _wc_activation_redirect --skip-plugins --path=wp || true
+          wp eval 'echo "wc-ready\n";' --path=wp
           # Unpack exact built ZIPs directly and activate: WP-CLI's local-zip
           # Upgrader path silently no-ops on some stacks when WooCommerce is active.
           unzip -q free/build/inline-order-editor-for-woocommerce.zip -d wp/wp-content/plugins
