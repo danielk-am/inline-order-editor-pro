@@ -83,8 +83,14 @@ jobs:
           else
             wp plugin install woocommerce --version="$WOO_VERSION" --activate --path=wp
           fi
-          wp plugin install free/build/inline-order-editor-for-woocommerce.zip --activate --path=wp
-          wp plugin install plugin/build/marketplace/inline-order-editor-pro.zip --activate --path=wp
+          # Unpack exact built ZIPs directly and activate: WP-CLI's local-zip
+          # Upgrader path silently no-ops on some stacks when WooCommerce is active.
+          unzip -q free/build/inline-order-editor-for-woocommerce.zip -d wp/wp-content/plugins
+          wp plugin activate inline-order-editor-for-woocommerce --path=wp
+          wp plugin is-active inline-order-editor-for-woocommerce --path=wp
+          unzip -q plugin/build/marketplace/inline-order-editor-pro.zip -d wp/wp-content/plugins
+          wp plugin activate inline-order-editor-pro --path=wp
+          wp plugin is-active inline-order-editor-pro --path=wp
           wp plugin install plugin-check --activate --path=wp
           wp eval 'if (class_exists("Alkamy_Direct_Distribution", false)) { throw new RuntimeException("Marketplace package loaded direct-distribution promotions"); } if (!class_exists("Alkamy_Admin", false)) { throw new RuntimeException("Invoicing module failed to load"); }' --path=wp
           wp option update woocommerce_custom_orders_table_enabled '${{ matrix.hpos }}' --path=wp
