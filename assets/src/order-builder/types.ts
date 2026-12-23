@@ -24,6 +24,7 @@ export type {
 };
 
 export type OrderBuilderTabSlug = 'order' | 'documents';
+export type OrderBuilderListTabSlug = 'orders' | 'layouts';
 export type OrderBuilderScope = 'pending' | 'order_builder' | 'all';
 export type OrderListSortBy = 'date' | 'total' | 'id';
 export type OrderListSortOrder = 'ASC' | 'DESC';
@@ -32,6 +33,22 @@ export interface OrderBuilderTabItem {
 	slug: OrderBuilderTabSlug;
 	label: string;
 	href: string;
+}
+
+export interface OrderBuilderListTabItem {
+	slug: OrderBuilderListTabSlug;
+	label: string;
+	href: string;
+}
+
+export interface PdfLayoutItem {
+	id: number;
+	title: string;
+	status: string;
+	modified: string;
+	editUrl: string;
+	sampleUrl: string;
+	assignedTo: string[];
 }
 
 export interface OrderListItem {
@@ -68,10 +85,15 @@ export interface OrderBuilderBootPayload {
 	orderNumber: string;
 	activeTab: OrderBuilderTabSlug;
 	tabs: OrderBuilderTabItem[];
+	listTab?: OrderBuilderListTabSlug;
+	listTabs?: OrderBuilderListTabItem[];
 	canManageInvoicing: boolean;
 	invoicingActive: boolean;
 	orderBuilderUrl: string;
 	invoicingSettingsUrl: string;
+	newLayoutUrl?: string;
+	classicLayoutsUrl?: string;
+	pdfLayouts?: PdfLayoutItem[];
 	classicOrdersUrl: string;
 	classicOrderEditUrl: string;
 	restOrderNamespace: string;

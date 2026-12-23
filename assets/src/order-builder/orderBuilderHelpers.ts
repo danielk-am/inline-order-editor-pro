@@ -9,6 +9,7 @@ import type {
 	CustomerBillingDraft,
 	CustomerFormSnapshot,
 	CustomerShippingDraft,
+	OrderBuilderListTabSlug,
 	OrderBuilderScope,
 	OrderBuilderTabSlug,
 	OrderDeskState,
@@ -125,6 +126,54 @@ export function buildOrderUrl(
 		const separator = baseUrl.includes( '?' ) ? '&' : '?';
 		return `${ baseUrl }${ separator }order_id=${ orderId }&tab=${ safeTab }`;
 	}
+}
+
+/**
+ * Builds a canonical server-routed wp-admin URL for a list-mode tab.
+ */
+export function buildListTabUrl(
+	baseUrl: string,
+	tab: OrderBuilderListTabSlug = 'orders'
+): string {
+	const trimmed = ( baseUrl || '' ).trim();
+	if ( ! trimmed || tab === 'orders' ) {
+		return trimmed;
+	}
+	try {
+		const url = new URL( trimmed );
+		url.searchParams.delete( 'order_id' );
+		url.searchParams.set( 'tab', tab );
+		return url.toString();
+	} catch {
+		const separator = trimmed.includes( '?' ) ? '&' : '?';
+		return `${ trimmed }${ separator }tab=${ tab }`;
+	}
+}
+
+/**
+ * Maps WordPress post status slugs for PDF layouts into readable labels.
+ */
+export function formatLayoutStatusLabel( status: string ): string {
+	switch ( status ) {
+		case 'publish':
+			return 'Published';
+		case 'pending':
+			return 'Pending review';
+		case 'draft':
+			return 'Draft';
+		default:
+			return status ? status.charAt( 0 ).toUpperCase() + status.slice( 1 ) : 'Draft';
+	}
+}
+
+/**
+ * Formats assigned document type labels into a concise summary string.
+ */
+export function formatAssignedSummary( assignedTo: string[] ): string {
+	if ( ! Array.isArray( assignedTo ) || assignedTo.length === 0 ) {
+		return 'Unassigned';
+	}
+	return assignedTo.join( ', ' );
 }
 
 /**

@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderDeskState } from '../../../blocks/order-editor-desk/src/types';
 import {
+	buildListTabUrl,
 	buildOrderListQueryPath,
 	buildOrderUrl,
 	canShowDiscardAction,
 	createCustomerFormSnapshot,
 	extractOrderFromApiError,
+	formatAssignedSummary,
+	formatLayoutStatusLabel,
 	formatWhatsAppUrl,
 	isCustomerFormDirty,
 } from './orderBuilderHelpers';
@@ -301,5 +304,38 @@ describe( 'extractOrderFromApiError', () => {
 			extractOrderFromApiError( { order: { id: 'not-a-number' } } )
 		).toBeNull();
 		expect( extractOrderFromApiError( null ) ).toBeNull();
+	} );
+} );
+
+describe( 'PDF Layouts helpers', () => {
+	it( 'builds clean server-routed URLs for orders and layouts list tabs', () => {
+		expect(
+			buildListTabUrl(
+				'http://localhost:8890/wp-admin/admin.php?page=alkamy-order-builder',
+				'orders'
+			)
+		).toBe(
+			'http://localhost:8890/wp-admin/admin.php?page=alkamy-order-builder'
+		);
+
+		expect(
+			buildListTabUrl(
+				'http://localhost:8890/wp-admin/admin.php?page=alkamy-order-builder',
+				'layouts'
+			)
+		).toBe(
+			'http://localhost:8890/wp-admin/admin.php?page=alkamy-order-builder&tab=layouts'
+		);
+	} );
+
+	it( 'formats layout status labels and assigned document summaries', () => {
+		expect( formatLayoutStatusLabel( 'publish' ) ).toBe( 'Published' );
+		expect( formatLayoutStatusLabel( 'draft' ) ).toBe( 'Draft' );
+		expect( formatLayoutStatusLabel( 'pending' ) ).toBe( 'Pending review' );
+
+		expect( formatAssignedSummary( [] ) ).toBe( 'Unassigned' );
+		expect( formatAssignedSummary( [ 'Invoice', 'Quotation' ] ) ).toBe(
+			'Invoice, Quotation'
+		);
 	} );
 } );
