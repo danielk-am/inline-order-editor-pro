@@ -779,7 +779,7 @@ final class IOEFWP_Sales_Desk_Rest {
 			return self::respond( array( 'products' => array() ), 200 );
 		}
 
-		$limit = min( self::SEARCH_LIMIT, max( 1, (int) apply_filters( 'ioefw_product_search_limit', self::SEARCH_LIMIT ) ) );
+		$limit = min( self::SEARCH_LIMIT, max( 1, (int) apply_filters( 'ioefwp_order_builder_product_search_limit', self::SEARCH_LIMIT ) ) );
 		$store = WC_Data_Store::load( 'product' );
 		$ids   = is_callable( array( $store, 'search_products' ) ) ? (array) $store->search_products( $term, '', true, false, $limit * 2 ) : array();
 		$found = array();
