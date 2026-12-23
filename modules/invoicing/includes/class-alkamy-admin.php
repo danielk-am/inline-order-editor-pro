@@ -147,8 +147,21 @@ final class Alkamy_Admin {
  private static function wpds_boot_payload() {
   // Read-only screen navigation context; no state is modified.
   // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A nonce is not required for read-only header state.
-  $order_id   = isset( $_GET['order_id'] ) ? absint( $_GET['order_id'] ) : 0;
-  $order      = $order_id && function_exists( 'wc_get_order' ) && current_user_can( 'edit_shop_order', $order_id ) ? wc_get_order( $order_id ) : false;
+  $raw_order_id      = isset( $_GET['order_id'] ) && is_scalar( $_GET['order_id'] ) ? ( function_exists( 'wp_unslash' ) ? wp_unslash( $_GET['order_id'] ) : $_GET['order_id'] ) : 0;
+  $order_id          = absint( $raw_order_id );
+  $order             = $order_id && function_exists( 'wc_get_order' ) && current_user_can( 'edit_shop_order', $order_id ) ? wc_get_order( $order_id ) : false;
+  $order_found       = $order_id > 0 && is_object( $order ) && method_exists( $order, 'get_order_number' );
+  $order_builder_url = $order_found
+   && class_exists( 'IOEFWP_Order_Builder_Admin', false )
+   && method_exists( 'IOEFWP_Order_Builder_Admin', 'url' )
+   && current_user_can( 'edit_shop_orders' )
+   ? IOEFWP_Order_Builder_Admin::url( $order_id, 'order' )
+   : '';
+  $initial_documents = $order_found
+   && class_exists( 'Alkamy_Rest', false )
+   && method_exists( 'Alkamy_Rest', 'documents_payload' )
+   ? Alkamy_Rest::documents_payload( $order )
+   : null;
   $active_tab = self::active_tab();
   $tabs       = self::available_tabs();
   $delivery   = class_exists( 'Alkamy_Invoice_Delivery', false ) ? Alkamy_Invoice_Delivery::settings() : array();
@@ -167,23 +180,27 @@ final class Alkamy_Admin {
   $orders_url = $hpos ? admin_url( 'admin.php?page=wc-orders' ) : admin_url( 'edit.php?post_type=shop_order' );
   $is_sg      = class_exists( 'Alkamy_Workspace', false ) && Alkamy_Workspace::singapore_store();
   $payload    = array(
-   'version'          => defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.5.0',
-   'mode'             => $order_id > 0 ? 'order' : 'settings',
-   'activeTab'        => $active_tab,
-   'tabs'             => $tabs,
-   'restNamespace'    => 'alkamy-invoicing/v1',
-   'isSingaporeStore' => $is_sg,
-   'sampleBaseUrl'    => add_query_arg(
+   'version'              => defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.5.0',
+   'mode'                 => $order_id > 0 ? 'order' : 'settings',
+   'orderId'              => $order_id,
+   'orderFound'           => 0 === $order_id ? true : $order_found,
+   'orderBuilderOrderUrl' => $order_builder_url,
+   'initialDocuments'     => $initial_documents,
+   'activeTab'            => $active_tab,
+   'tabs'                 => $tabs,
+   'restNamespace'        => 'alkamy-invoicing/v1',
+   'isSingaporeStore'     => $is_sg,
+   'sampleBaseUrl'        => add_query_arg(
     array(
      'action'   => 'alkamy_layout_sample',
      '_wpnonce' => wp_create_nonce( 'alkamy_layout_sample' ),
     ),
     admin_url( 'admin-post.php' )
    ),
-   'currentYear'      => function_exists( 'wp_date' ) ? (string) wp_date( 'Y' ) : gmdate( 'Y' ),
-   'currentMonth'     => function_exists( 'wp_date' ) ? (string) wp_date( 'm' ) : gmdate( 'm' ),
-   'orderNumber'      => $order ? (string) $order->get_order_number() : '',
-   'orderEditUrl'     => $order ? (string) $order->get_edit_order_url() : '',
+   'currentYear'          => function_exists( 'wp_date' ) ? (string) wp_date( 'Y' ) : gmdate( 'Y' ),
+   'currentMonth'         => function_exists( 'wp_date' ) ? (string) wp_date( 'm' ) : gmdate( 'm' ),
+   'orderNumber'          => $order_found ? (string) $order->get_order_number() : '',
+   'orderEditUrl'         => $order_found ? (string) $order->get_edit_order_url() : '',
    'settingsUrl'      => self::url(),
    'layoutsListUrl'   => admin_url( 'edit.php?post_type=alkamy_pdf_layout' ),
    'newLayoutUrl'     => admin_url( 'post-new.php?post_type=alkamy_pdf_layout' ),
@@ -284,7 +301,8 @@ final class Alkamy_Admin {
   if ( ! current_user_can( 'manage_woocommerce' ) ) { wp_die( esc_html__( 'Access denied.', 'inline-order-editor-pro' ) ); }
   // Read-only navigation: capability and order permissions are checked below; no data is changed.
   // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A nonce is not required to view an authorised order.
-  $id              = isset( $_GET['order_id'] ) ? absint( $_GET['order_id'] ) : 0;
+  $raw_id          = isset( $_GET['order_id'] ) && is_scalar( $_GET['order_id'] ) ? ( function_exists( 'wp_unslash' ) ? wp_unslash( $_GET['order_id'] ) : $_GET['order_id'] ) : 0;
+  $id              = absint( $raw_id );
   $order           = $id ? wc_get_order( $id ) : false;
   $active_tab      = 0 === $id ? self::active_tab() : '';
   $workspace_class = 'wrap alkamy alkamy-inv-workspace';
@@ -293,7 +311,7 @@ final class Alkamy_Admin {
   } elseif ( 'payments' === $active_tab ) {
    $workspace_class .= ' alkamy-inv-workspace--payments';
   }
-  if ( $id > 0 || 'payments' === $active_tab ) {
+  if ( 0 === $id && 'payments' === $active_tab ) {
    wp_enqueue_style( 'alkamy-admin', plugins_url( 'assets/admin.css', ALKAMY_INVOICING_FILE ), array(), '0.1.26' );
    wp_enqueue_script( 'alkamy-admin', plugins_url( 'assets/admin.js', ALKAMY_INVOICING_FILE ), array(), '0.1.26', true );
   }
@@ -302,11 +320,9 @@ final class Alkamy_Admin {
   echo '<div class="' . esc_attr( $workspace_class ) . '">';
   $notice = get_transient( 'alkamy_notice_' . get_current_user_id() );
   if ( $notice ) { delete_transient( 'alkamy_notice_' . get_current_user_id() ); echo '<div class="notice notice-info alkamy-inv-server-notice"><p>' . esc_html( $notice ) . '</p></div>'; }
-  if ( $order && current_user_can( 'edit_shop_order', $id ) ) {
-   self::order_page( $order );
-  } elseif ( $id ) {
+  if ( $id > 0 && ( ! $order || ! current_user_can( 'edit_shop_order', $id ) ) ) {
    echo '<p>' . esc_html__( 'Order not found or inaccessible.', 'inline-order-editor-pro' ) . '</p>';
-  } elseif ( 'payments' === $active_tab ) {
+  } elseif ( 0 === $id && 'payments' === $active_tab ) {
    if ( class_exists( 'Alkamy_Direct_Distribution', false ) ) {
     Alkamy_Direct_Distribution::render();
    }

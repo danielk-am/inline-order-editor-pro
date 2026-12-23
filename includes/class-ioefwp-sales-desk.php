@@ -61,13 +61,12 @@ final class IOEFWP_Sales_Desk {
 	}
 
 	/**
-	 * Builds the sanitised frontend boot payload for authorised staff.
+	 * Builds shared store commerce, locale, tax, and terms context for Order Builder screens.
 	 *
-	 * @param array $attributes Raw block attributes.
+	 * @param string $country_code_override Optional explicit E.164 calling code override.
 	 * @return array
 	 */
-	public static function boot_payload( array $attributes = array() ): array {
-		$block_config    = self::sanitize_attributes( $attributes );
+	public static function store_context( string $country_code_override = '' ): array {
 		$countries       = array();
 		$default_country = '';
 
@@ -88,8 +87,8 @@ final class IOEFWP_Sales_Desk {
 			}
 		}
 
-		$default_country_code = '' !== $block_config['defaultCountryCode']
-			? $block_config['defaultCountryCode']
+		$default_country_code = '' !== $country_code_override
+			? $country_code_override
 			: self::calling_code_for_country( $default_country );
 
 		$tax_enabled = function_exists( 'wc_tax_enabled' ) ? (bool) wc_tax_enabled() : false;
@@ -114,6 +113,36 @@ final class IOEFWP_Sales_Desk {
 			}
 		}
 
+		$currency_symbol = function_exists( 'get_woocommerce_currency_symbol' )
+			? html_entity_decode( (string) get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' )
+			: '$';
+
+		return array(
+			'currencyCode'       => function_exists( 'get_woocommerce_currency' ) ? (string) get_woocommerce_currency() : 'USD',
+			'currencySymbol'     => $currency_symbol,
+			'priceDecimals'      => function_exists( 'wc_get_price_decimals' ) ? (int) wc_get_price_decimals() : 2,
+			'decimalPoint'       => function_exists( 'wc_get_price_decimal_separator' ) ? (string) wc_get_price_decimal_separator() : '.',
+			'pricesIncludeTax'   => function_exists( 'wc_prices_include_tax' ) ? (bool) wc_prices_include_tax() : false,
+			'taxEnabled'         => $tax_enabled,
+			'taxClasses'         => $tax_classes,
+			'defaultCountry'     => $default_country,
+			'defaultCountryCode' => $default_country_code,
+			'countries'          => $countries,
+			'defaultTerms'       => class_exists( 'IOEFW_Terms' ) ? (string) IOEFW_Terms::default_terms() : '',
+			'savedTerms'         => class_exists( 'IOEFWP_Saved_Terms' ) ? IOEFWP_Saved_Terms::get_all() : array(),
+		);
+	}
+
+	/**
+	 * Builds the sanitised frontend boot payload for authorised staff.
+	 *
+	 * @param array $attributes Raw block attributes.
+	 * @return array
+	 */
+	public static function boot_payload( array $attributes = array() ): array {
+		$block_config = self::sanitize_attributes( $attributes );
+		$context      = self::store_context( $block_config['defaultCountryCode'] );
+
 		$invoicing_available = function_exists( 'current_user_can' )
 			&& current_user_can( 'manage_woocommerce' )
 			&& class_exists( 'Alkamy_Admin', false )
@@ -131,27 +160,23 @@ final class IOEFWP_Sales_Desk {
 			}
 		}
 
-		$currency_symbol = function_exists( 'get_woocommerce_currency_symbol' )
-			? html_entity_decode( (string) get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' )
-			: '$';
-
 		return array(
 			'restUrl'            => esc_url_raw( rest_url( 'alkamy-order-editor/v1' ) ),
 			'nonce'              => wp_create_nonce( 'wp_rest' ),
 			'blockConfig'        => $block_config,
 			'currency'           => array(
-				'code'         => function_exists( 'get_woocommerce_currency' ) ? (string) get_woocommerce_currency() : 'USD',
-				'symbol'       => $currency_symbol,
-				'decimals'     => function_exists( 'wc_get_price_decimals' ) ? (int) wc_get_price_decimals() : 2,
-				'decimalPoint' => function_exists( 'wc_get_price_decimal_separator' ) ? (string) wc_get_price_decimal_separator() : '.',
+				'code'         => $context['currencyCode'],
+				'symbol'       => $context['currencySymbol'],
+				'decimals'     => $context['priceDecimals'],
+				'decimalPoint' => $context['decimalPoint'],
 			),
-			'taxEnabled'         => $tax_enabled,
-			'taxClasses'         => $tax_classes,
-			'defaultCountry'     => $default_country,
-			'defaultCountryCode' => $default_country_code,
-			'countries'          => $countries,
-			'defaultTerms'       => class_exists( 'IOEFW_Terms' ) ? (string) IOEFW_Terms::default_terms() : '',
-			'savedTerms'         => class_exists( 'IOEFWP_Saved_Terms' ) ? IOEFWP_Saved_Terms::get_all() : array(),
+			'taxEnabled'         => $context['taxEnabled'],
+			'taxClasses'         => $context['taxClasses'],
+			'defaultCountry'     => $context['defaultCountry'],
+			'defaultCountryCode' => $context['defaultCountryCode'],
+			'countries'          => $context['countries'],
+			'defaultTerms'       => $context['defaultTerms'],
+			'savedTerms'         => $context['savedTerms'],
 			'invoicingAvailable' => $invoicing_available,
 			'invoicingBaseUrl'   => $invoicing_available ? esc_url_raw( admin_url( 'admin.php?page=alkamy-invoicing' ) ) : '',
 			'initialOrderId'     => $initial_order_id,

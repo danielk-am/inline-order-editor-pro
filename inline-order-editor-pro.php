@@ -40,6 +40,7 @@ require_once __DIR__ . '/includes/class-ioefwp-discount.php';
 require_once __DIR__ . '/includes/class-ioefwp-order-actions.php';
 require_once __DIR__ . '/includes/class-ioefwp-sales-desk.php';
 require_once __DIR__ . '/includes/class-ioefwp-sales-desk-rest.php';
+require_once __DIR__ . '/includes/class-ioefwp-order-builder-admin.php';
 require_once __DIR__ . '/includes/class-ioefwp-plugin.php';
 
 // The add-on starts when Alkamy Order Editor says it has loaded, and not before.
