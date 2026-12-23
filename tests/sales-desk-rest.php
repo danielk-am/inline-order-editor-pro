@@ -368,6 +368,9 @@ class WC_Customer {
 	public function get_billing_last_name() {
 		return (string) ( $this->data()['last_name'] ?? '' );
 	}
+	public function get_billing_company() {
+		return (string) ( $this->data()['company'] ?? '' );
+	}
 	public function get_billing_email() {
 		return (string) ( $this->data()['email'] ?? '' );
 	}
@@ -392,6 +395,33 @@ class WC_Customer {
 	public function get_billing_country() {
 		return (string) ( $this->data()['country'] ?? '' );
 	}
+	public function get_shipping_first_name() {
+		return (string) ( $this->data()['shipping_first_name'] ?? '' );
+	}
+	public function get_shipping_last_name() {
+		return (string) ( $this->data()['shipping_last_name'] ?? '' );
+	}
+	public function get_shipping_company() {
+		return (string) ( $this->data()['shipping_company'] ?? '' );
+	}
+	public function get_shipping_address_1() {
+		return (string) ( $this->data()['shipping_address_1'] ?? '' );
+	}
+	public function get_shipping_address_2() {
+		return (string) ( $this->data()['shipping_address_2'] ?? '' );
+	}
+	public function get_shipping_city() {
+		return (string) ( $this->data()['shipping_city'] ?? '' );
+	}
+	public function get_shipping_state() {
+		return (string) ( $this->data()['shipping_state'] ?? '' );
+	}
+	public function get_shipping_postcode() {
+		return (string) ( $this->data()['shipping_postcode'] ?? '' );
+	}
+	public function get_shipping_country() {
+		return (string) ( $this->data()['shipping_country'] ?? '' );
+	}
 }
 
 class WC_Order {
@@ -411,6 +441,7 @@ class WC_Order {
 	public $billing        = array(
 		'first_name' => '',
 		'last_name'  => '',
+		'company'    => '',
 		'email'      => '',
 		'phone'      => '',
 		'address_1'  => '',
@@ -423,6 +454,7 @@ class WC_Order {
 	public $shipping       = array(
 		'first_name' => '',
 		'last_name'  => '',
+		'company'    => '',
 		'address_1'  => '',
 		'address_2'  => '',
 		'city'       => '',
@@ -555,6 +587,7 @@ class WC_Order {
 	}
 	public function get_billing_first_name() { return $this->billing['first_name']; }
 	public function get_billing_last_name() { return $this->billing['last_name']; }
+	public function get_billing_company() { return $this->billing['company']; }
 	public function get_billing_email() { return $this->billing['email']; }
 	public function get_billing_phone() { return $this->billing['phone']; }
 	public function get_billing_address_1() { return $this->billing['address_1']; }
@@ -565,6 +598,7 @@ class WC_Order {
 	public function get_billing_country() { return $this->billing['country']; }
 	public function get_shipping_first_name() { return $this->shipping['first_name']; }
 	public function get_shipping_last_name() { return $this->shipping['last_name']; }
+	public function get_shipping_company() { return $this->shipping['company']; }
 	public function get_shipping_address_1() { return $this->shipping['address_1']; }
 	public function get_shipping_address_2() { return $this->shipping['address_2']; }
 	public function get_shipping_city() { return $this->shipping['city']; }
@@ -604,12 +638,33 @@ function wc_get_order( $id ) {
 	return $GLOBALS['test_state']['orders'][ (int) $id ] ?? false;
 }
 
+function wc_get_order_statuses() {
+	return array(
+		'wc-pending'    => 'Pending payment',
+		'wc-processing' => 'Processing',
+		'wc-on-hold'    => 'On hold',
+		'wc-completed'  => 'Completed',
+		'wc-cancelled'  => 'Cancelled',
+		'wc-refunded'   => 'Refunded',
+		'wc-failed'     => 'Failed',
+	);
+}
+
 function wc_get_orders( $args = array() ) {
 	$GLOBALS['test_state']['last_order_query'] = $args;
-	$statuses                                  = isset( $args['status'] ) ? (array) $args['status'] : array();
+	$statuses                                  = isset( $args['status'] ) ? array_map(
+		static function ( $s ) {
+			return 0 === strpos( $s, 'wc-' ) ? substr( $s, 3 ) : $s;
+		},
+		(array) $args['status']
+	) : array();
 	$created_via                               = $args['created_via'] ?? '';
+	$search                                    = isset( $args['s'] ) ? strtolower( trim( (string) $args['s'] ) ) : '';
 	$limit                                     = isset( $args['limit'] ) ? (int) $args['limit'] : 10;
-	$out                                       = array();
+	$page                                      = isset( $args['page'] ) ? max( 1, (int) $args['page'] ) : 1;
+	$orderby                                   = $args['orderby'] ?? 'date';
+	$order_dir                                 = strtoupper( (string) ( $args['order'] ?? 'DESC' ) );
+	$matched                                   = array();
 	foreach ( array_reverse( $GLOBALS['test_state']['orders'], true ) as $order ) {
 		if ( $statuses && ! in_array( $order->get_status(), $statuses, true ) ) {
 			continue;
@@ -617,12 +672,47 @@ function wc_get_orders( $args = array() ) {
 		if ( '' !== $created_via && $order->get_created_via() !== $created_via ) {
 			continue;
 		}
-		$out[] = $order;
-		if ( count( $out ) >= $limit ) {
-			break;
+		if ( '' !== $search ) {
+			$haystack = strtolower(
+				$order->get_id() . ' ' .
+				$order->get_order_number() . ' ' .
+				$order->get_billing_first_name() . ' ' .
+				$order->get_billing_last_name() . ' ' .
+				$order->get_billing_company() . ' ' .
+				$order->get_billing_email()
+			);
+			if ( false === strpos( $haystack, $search ) ) {
+				continue;
+			}
 		}
+		$matched[] = $order;
 	}
-	return $out;
+	usort(
+		$matched,
+		static function ( $a, $b ) use ( $orderby, $order_dir ) {
+			if ( 'total' === $orderby ) {
+				$cmp = (float) $a->get_total() <=> (float) $b->get_total();
+			} elseif ( 'id' === $orderby ) {
+				$cmp = (int) $a->get_id() <=> (int) $b->get_id();
+			} else {
+				$at  = $a->get_date_created() ? $a->get_date_created()->getTimestamp() : 0;
+				$bt  = $b->get_date_created() ? $b->get_date_created()->getTimestamp() : 0;
+				$cmp = $at === $bt ? ( (int) $a->get_id() <=> (int) $b->get_id() ) : ( $at <=> $bt );
+			}
+			return 'ASC' === $order_dir ? $cmp : -$cmp;
+		}
+	);
+	$total  = count( $matched );
+	$offset = ( $page - 1 ) * max( 1, $limit );
+	$slice  = $limit > 0 ? array_slice( $matched, $offset, $limit ) : $matched;
+	if ( ! empty( $args['paginate'] ) ) {
+		return (object) array(
+			'orders'        => $slice,
+			'total'         => $total,
+			'max_num_pages' => $limit > 0 && $total > 0 ? (int) ceil( $total / $limit ) : 0,
+		);
+	}
+	return $slice;
 }
 
 function wc_get_product( $id ) {
@@ -933,17 +1023,35 @@ rest_assert(
 );
 $order_id = (int) $data['id'];
 
-$list_res  = dispatch( 'alkamy-order-editor/v1/orders', 'GET' );
-$list_data = $list_res->get_data();
-$list_ids  = array_column( $list_data['orders'] ?? array(), 'id' );
+$list_res     = dispatch( 'alkamy-order-editor/v1/orders', 'GET' );
+$list_data    = $list_res->get_data();
+$list_headers = $list_res->get_headers();
+$list_orders  = $list_data['orders'] ?? array();
+$list_ids     = array_column( $list_orders, 'id' );
+$first_row    = $list_orders[0] ?? array();
 rest_assert(
 	200 === $list_res->get_status()
 	&& has_no_store( $list_res )
 	&& in_array( $order_id, $list_ids, true )
 	&& ! in_array( 10, $list_ids, true )
 	&& ! in_array( 11, $list_ids, true )
-	&& ! in_array( 12, $list_ids, true ),
-	'GET /orders includes only pending alkamy-order-builder orders and sets Cache-Control: no-store'
+	&& ! in_array( 12, $list_ids, true )
+	&& 'Pending payment' === ( $first_row['statusLabel'] ?? '' )
+	&& '' === ( $first_row['email'] ?? null )
+	&& 'alkamy-order-builder' === ( $first_row['createdVia'] ?? '' )
+	&& 0 === ( $first_row['itemCount'] ?? -1 )
+	&& 0.0 === ( $first_row['totalRaw'] ?? -1 )
+	&& 'SGD' === ( $first_row['currency'] ?? '' )
+	&& true === ( $first_row['editable'] ?? false )
+	&& '' === ( $first_row['payUrl'] ?? null )
+	&& false !== strpos( (string) ( $first_row['editUrl'] ?? '' ), 'id=' . $order_id )
+	&& 1 === ( $list_data['total'] ?? -1 )
+	&& 1 === ( $list_data['totalPages'] ?? -1 )
+	&& 1 === ( $list_data['page'] ?? -1 )
+	&& 10 === ( $list_data['perPage'] ?? -1 )
+	&& '1' === ( $list_headers['x-wp-total'] ?? '' )
+	&& '1' === ( $list_headers['x-wp-totalpages'] ?? '' ),
+	'GET /orders includes only pending alkamy-order-builder orders with enriched list fields, pagination metadata, headers, and no-store'
 );
 
 // 4. GET /orders/{id} payable flag & edit_shop_order 403.
@@ -1462,11 +1570,17 @@ for ( $i = 1; $i <= 10; $i++ ) {
 		'roles'        => array( 'customer' ),
 	);
 	$GLOBALS['test_state']['customers'][ 400 + $i ] = array(
-		'first_name' => 'Alpha',
-		'last_name'  => 'User ' . $i,
-		'email'      => 'alpha' . $i . '@example.test',
-		'phone'      => '9000000' . $i,
-		'country'    => 'SG',
+		'first_name'         => 'Alpha',
+		'last_name'          => 'User ' . $i,
+		'company'            => 'Alpha Corp ' . $i,
+		'email'              => 'alpha' . $i . '@example.test',
+		'phone'              => '9000000' . $i,
+		'country'            => 'SG',
+		'shipping_first_name' => 'Alpha Ship',
+		'shipping_last_name'  => 'User ' . $i,
+		'shipping_company'    => 'Alpha Warehouse ' . $i,
+		'shipping_address_1'  => $i . ' Logistics Way',
+		'shipping_country'    => 'SG',
 	);
 }
 $GLOBALS['test_state']['products'][399] = new Fake_Product( 399, 'Alpha Variable Parent', 'ALP-VAR', '10', 'variable', true );
@@ -1508,8 +1622,162 @@ rest_assert(
 	&& array( 'ID', 'user_email', 'display_name' ) === ( $GLOBALS['test_state']['last_user_query']['fields'] ?? null )
 	&& false === strpos( $cust_json, 'user_pass' )
 	&& false === strpos( $cust_json, 'hashed-pass' )
-	&& isset( $cust_rows[0]['id'], $cust_rows[0]['name'], $cust_rows[0]['email'], $cust_rows[0]['phone'], $cust_rows[0]['billing']['country'] ),
-	'GET /customers/search caps at 8, requests minimal fields, skips admins, omits user_pass, and returns minimal billing fields'
+	&& isset( $cust_rows[0]['id'], $cust_rows[0]['name'], $cust_rows[0]['email'], $cust_rows[0]['phone'], $cust_rows[0]['billing']['country'] )
+	&& 0 === strpos( (string) ( $cust_rows[0]['billing']['company'] ?? '' ), 'Alpha Corp ' )
+	&& 0 === strpos( (string) ( $cust_rows[0]['shipping']['company'] ?? '' ), 'Alpha Warehouse ' ),
+	'GET /customers/search caps at 8, requests minimal fields, skips admins, omits user_pass, and returns billing/shipping including company'
+);
+
+// 11. Scopes, search, pagination, sorting on GET /orders; company persistence & omission safety; canDiscard guards.
+$admin_pending = new WC_Order( 901, 'pending', 'admin' );
+$admin_pending->set_address( array( 'first_name' => 'Jamie', 'last_name' => 'Lim', 'email' => 'jamie.lim@example.test', 'company' => 'Lim Holdings' ), 'billing' );
+$admin_pending->items[9001] = new WC_Order_Item_Product( 9001, 'line_item', 'Charter', 1, 200.0, 200.0, null );
+$admin_pending->date_created = new DateTimeImmutable( '2026-12-23T11:00:00+00:00' );
+$admin_pending->save();
+
+$jamie_on_hold = new WC_Order( 902, 'on-hold', 'alkamy-order-builder' );
+$jamie_on_hold->set_address( array( 'first_name' => 'Jamie', 'last_name' => 'Tan', 'email' => 'jamie.tan@example.test' ), 'billing' );
+$jamie_on_hold->items[9002] = new WC_Order_Item_Product( 9002, 'line_item', 'Voucher', 1, 50.0, 50.0, null );
+$jamie_on_hold->date_created = new DateTimeImmutable( '2026-12-23T10:00:00+00:00' );
+$jamie_on_hold->save();
+
+$pending_res  = dispatch( 'alkamy-order-editor/v1/orders', 'GET', array(), array( 'scope' => 'pending', 'per_page' => 50 ) );
+$pending_rows = $pending_res->get_data()['orders'] ?? array();
+$pending_ids  = array_column( $pending_rows, 'id' );
+$pending_map  = array();
+foreach ( $pending_rows as $r ) {
+	$pending_map[ $r['id'] ] = $r;
+}
+rest_assert(
+	200 === $pending_res->get_status()
+	&& in_array( 901, $pending_ids, true )
+	&& in_array( $order_id, $pending_ids, true )
+	&& ! in_array( 902, $pending_ids, true )
+	&& true === ( $pending_map[901]['editable'] ?? false )
+	&& true === ( $pending_map[901]['payUrl'] !== '' )
+	&& 1 === ( $pending_map[901]['itemCount'] ?? -1 ),
+	'GET /orders?scope=pending includes both classic admin and Order Builder pending orders with editable=true'
+);
+
+$all_res  = dispatch( 'alkamy-order-editor/v1/orders', 'GET', array(), array( 'scope' => 'all', 'per_page' => 100 ) );
+$all_rows = $all_res->get_data()['orders'] ?? array();
+$all_map  = array();
+foreach ( $all_rows as $r ) {
+	$all_map[ $r['id'] ] = $r;
+}
+rest_assert(
+	200 === $all_res->get_status()
+	&& 50 === ( $all_res->get_data()['perPage'] ?? 0 )
+	&& isset( $all_map[901], $all_map[902] )
+	&& true === ( $all_map[901]['editable'] ?? false )
+	&& false === ( $all_map[902]['editable'] ?? true )
+	&& 'On hold' === ( $all_map[902]['statusLabel'] ?? '' ),
+	'GET /orders?scope=all clamps per_page to 50 and marks on-hold editable=false'
+);
+
+$search_res     = dispatch( 'alkamy-order-editor/v1/orders', 'GET', array(), array( 'scope' => 'all', 'search' => 'Jamie', 'page' => 1, 'per_page' => 1 ) );
+$search_data    = $search_res->get_data();
+$search_headers = $search_res->get_headers();
+rest_assert(
+	200 === $search_res->get_status()
+	&& 1 === count( $search_data['orders'] ?? array() )
+	&& 901 === ( $search_data['orders'][0]['id'] ?? 0 )
+	&& 2 === ( $search_data['total'] ?? -1 )
+	&& 2 === ( $search_data['totalPages'] ?? -1 )
+	&& 1 === ( $search_data['page'] ?? -1 )
+	&& 1 === ( $search_data['perPage'] ?? -1 )
+	&& '2' === ( $search_headers['x-wp-total'] ?? '' )
+	&& '2' === ( $search_headers['x-wp-totalpages'] ?? '' ),
+	'GET /orders?scope=all&search=Jamie&page=1&per_page=1 filters, paginates, and sets X-WP-Total headers'
+);
+
+// Company save, mirror when shippingSameAsBilling=true, and preservation when omitted (Review Focus #1).
+$company_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-order-builder' ) );
+$company_res = dispatch(
+	'alkamy-order-editor/v1/orders/(?P<id>\d+)/customer',
+	'POST',
+	array(
+		'shippingSameAsBilling' => true,
+		'billing'               => array(
+			'firstName' => 'Alice',
+			'lastName'  => 'Ng',
+			'company'   => 'Acme Pte Ltd',
+			'email'     => 'alice@acme.test',
+			'country'   => 'SG',
+		),
+	),
+	array( 'id' => $company_ord->get_id() )
+);
+$company_data = $company_res->get_data();
+rest_assert(
+	200 === $company_res->get_status()
+	&& 'Acme Pte Ltd' === ( $company_data['customer']['company'] ?? '' )
+	&& 'Acme Pte Ltd' === ( $company_data['shipping']['company'] ?? '' )
+	&& 'Acme Pte Ltd' === $company_ord->get_billing_company()
+	&& 'Acme Pte Ltd' === $company_ord->get_shipping_company(),
+	'POST /customer persists billing company and mirrors it to shipping company when shippingSameAsBilling=true'
+);
+
+$omit_res  = dispatch(
+	'alkamy-order-editor/v1/orders/(?P<id>\d+)/customer',
+	'POST',
+	array(
+		'shippingSameAsBilling' => true,
+		'customer'              => array(
+			'firstName' => 'Alice',
+			'lastName'  => 'Ng',
+			'email'     => 'alice@acme.test',
+			'phone'     => '8111 2222',
+			'country'   => 'SG',
+		),
+	),
+	array( 'id' => $company_ord->get_id() )
+);
+$omit_data = $omit_res->get_data();
+rest_assert(
+	200 === $omit_res->get_status()
+	&& '8111 2222' === $company_ord->get_billing_phone()
+	&& 'Acme Pte Ltd' === ( $omit_data['customer']['company'] ?? '' )
+	&& 'Acme Pte Ltd' === ( $omit_data['shipping']['company'] ?? '' ),
+	'POST /customer preserves existing billing and shipping company when company key is omitted'
+);
+
+$sep_res  = dispatch(
+	'alkamy-order-editor/v1/orders/(?P<id>\d+)/customer',
+	'POST',
+	array(
+		'shippingSameAsBilling' => false,
+		'customer'              => array(
+			'firstName' => 'Alice',
+			'lastName'  => 'Ng',
+			'email'     => 'alice@acme.test',
+			'country'   => 'SG',
+		),
+		'shipping'              => array(
+			'firstName' => 'Warehouse',
+			'lastName'  => 'Team',
+			'country'   => 'SG',
+		),
+	),
+	array( 'id' => $company_ord->get_id() )
+);
+$sep_data = $sep_res->get_data();
+rest_assert(
+	200 === $sep_res->get_status()
+	&& 'Acme Pte Ltd' === ( $sep_data['customer']['company'] ?? '' )
+	&& 'Acme Pte Ltd' === ( $sep_data['shipping']['company'] ?? '' ),
+	'POST /customer preserves existing shipping company when shippingSameAsBilling=false and shipping.company is omitted'
+);
+
+// canDiscard guards (Review Focus #2).
+$discard_ok = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)', 'GET', array(), array( 'id' => $company_ord->get_id() ) );
+$discard_tx = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)', 'GET', array(), array( 'id' => $txn_ord->get_id() ) );
+$discard_cl = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)', 'GET', array(), array( 'id' => 901 ) );
+rest_assert(
+	true === ( $discard_ok->get_data()['canDiscard'] ?? null )
+	&& false === ( $discard_tx->get_data()['canDiscard'] ?? null )
+	&& false === ( $discard_cl->get_data()['canDiscard'] ?? null ),
+	'GET /orders/{id} sets canDiscard=true only for unpaid pending Order Builder order without transaction ID'
 );
 
 // 10. invoicingUrl capability gating.
