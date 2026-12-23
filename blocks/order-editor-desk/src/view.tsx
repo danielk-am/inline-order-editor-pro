@@ -276,8 +276,11 @@ function SalesDeskApp( { boot }: { boot: SalesDeskBootPayload } ) {
 	const handleApiError = useCallback(
 		( err: unknown ) => {
 			if ( err instanceof DeskApiError ) {
-				if ( err.status === 409 && err.order ) {
+				if ( err.order ) {
 					setOrder( err.order );
+					void loadRecentOrders();
+				}
+				if ( err.status === 409 && err.order ) {
 					showNotice(
 						__(
 							'This order was updated elsewhere — lines refreshed. Please retry your change.',
@@ -285,7 +288,6 @@ function SalesDeskApp( { boot }: { boot: SalesDeskBootPayload } ) {
 						),
 						'error'
 					);
-					void loadRecentOrders();
 					return;
 				}
 				showNotice( err.message, 'error' );
@@ -669,6 +671,7 @@ function SalesDeskApp( { boot }: { boot: SalesDeskBootPayload } ) {
 					<div className="alkamy-desk-layout">
 						<div className="alkamy-desk-main">
 							<CustomerPanel
+								key={ order.id }
 								order={ order }
 								boot={ boot }
 								request={ request }
@@ -677,6 +680,7 @@ function SalesDeskApp( { boot }: { boot: SalesDeskBootPayload } ) {
 								onApiError={ handleApiError }
 							/>
 							<ItemsPanel
+								key={ order.id }
 								order={ order }
 								boot={ boot }
 								request={ request }
@@ -688,6 +692,7 @@ function SalesDeskApp( { boot }: { boot: SalesDeskBootPayload } ) {
 
 						<div className="alkamy-desk-sidebar">
 							<SharePayPanel
+								key={ order.id }
 								order={ order }
 								boot={ boot }
 								request={ request }

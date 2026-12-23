@@ -343,7 +343,7 @@ export default function CustomerPanel( {
 					type="search"
 					className="alkamy-desk-input"
 					value={ searchTerm }
-					disabled={ disabled }
+					disabled={ disabled || saving }
 					placeholder={ __(
 						'Search by name, email, or username…',
 						'inline-order-editor-pro'
@@ -426,7 +426,7 @@ export default function CustomerPanel( {
 							<input
 								type="checkbox"
 								checked={ linkCustomer }
-								disabled={ disabled }
+								disabled={ disabled || saving }
 								onChange={ ( e ) => {
 									setLinkCustomer( e.target.checked );
 									setDirty( true );
@@ -455,6 +455,7 @@ export default function CustomerPanel( {
 								<button
 									type="button"
 									className="alkamy-desk-link-btn"
+									disabled={ saving }
 									onClick={ handleClearMatch }
 								>
 									{ __( 'Clear', 'inline-order-editor-pro' ) }
@@ -477,6 +478,7 @@ export default function CustomerPanel( {
 								<button
 									type="button"
 									className="alkamy-desk-link-btn"
+									disabled={ saving }
 									onClick={ () => {
 										setCandidateCustomerId(
 											order.customer.customerId
@@ -507,7 +509,7 @@ export default function CustomerPanel( {
 							type="text"
 							className="alkamy-desk-input"
 							value={ billing.firstName }
-							disabled={ disabled }
+							disabled={ disabled || saving }
 							onChange={ ( e ) =>
 								updateBillingField(
 									'firstName',
@@ -529,7 +531,7 @@ export default function CustomerPanel( {
 							type="text"
 							className="alkamy-desk-input"
 							value={ billing.lastName }
-							disabled={ disabled }
+							disabled={ disabled || saving }
 							onChange={ ( e ) =>
 								updateBillingField( 'lastName', e.target.value )
 							}
@@ -557,7 +559,7 @@ export default function CustomerPanel( {
 							type="email"
 							className="alkamy-desk-input"
 							value={ billing.email }
-							disabled={ disabled }
+							disabled={ disabled || saving }
 							required
 							onChange={ ( e ) =>
 								updateBillingField( 'email', e.target.value )
@@ -587,7 +589,7 @@ export default function CustomerPanel( {
 							type="tel"
 							className="alkamy-desk-input"
 							value={ billing.phone }
-							disabled={ disabled }
+							disabled={ disabled || saving }
 							placeholder="+65 9123 4567"
 							onChange={ ( e ) =>
 								updateBillingField( 'phone', e.target.value )
@@ -609,7 +611,7 @@ export default function CustomerPanel( {
 							type="text"
 							className="alkamy-desk-input"
 							value={ billing.address1 }
-							disabled={ disabled }
+							disabled={ disabled || saving }
 							onChange={ ( e ) =>
 								updateBillingField( 'address1', e.target.value )
 							}
@@ -631,7 +633,7 @@ export default function CustomerPanel( {
 							type="text"
 							className="alkamy-desk-input"
 							value={ billing.address2 }
-							disabled={ disabled }
+							disabled={ disabled || saving }
 							onChange={ ( e ) =>
 								updateBillingField( 'address2', e.target.value )
 							}
@@ -650,7 +652,7 @@ export default function CustomerPanel( {
 							type="text"
 							className="alkamy-desk-input"
 							value={ billing.city }
-							disabled={ disabled }
+							disabled={ disabled || saving }
 							onChange={ ( e ) =>
 								updateBillingField( 'city', e.target.value )
 							}
@@ -672,7 +674,7 @@ export default function CustomerPanel( {
 							type="text"
 							className="alkamy-desk-input"
 							value={ billing.state }
-							disabled={ disabled }
+							disabled={ disabled || saving }
 							onChange={ ( e ) =>
 								updateBillingField( 'state', e.target.value )
 							}
@@ -691,7 +693,7 @@ export default function CustomerPanel( {
 							type="text"
 							className="alkamy-desk-input"
 							value={ billing.postcode }
-							disabled={ disabled }
+							disabled={ disabled || saving }
 							onChange={ ( e ) =>
 								updateBillingField( 'postcode', e.target.value )
 							}
@@ -709,7 +711,7 @@ export default function CustomerPanel( {
 							id={ `${ fieldPrefix }-country` }
 							className="alkamy-desk-select"
 							value={ billing.country }
-							disabled={ disabled }
+							disabled={ disabled || saving }
 							onChange={ ( e ) =>
 								updateBillingField( 'country', e.target.value )
 							}
@@ -733,7 +735,7 @@ export default function CustomerPanel( {
 					<input
 						type="checkbox"
 						checked={ shippingSameAsBilling }
-						disabled={ disabled }
+						disabled={ disabled || saving }
 						onChange={ ( e ) => {
 							setShippingSameAsBilling( e.target.checked );
 							setDirty( true );
@@ -771,7 +773,7 @@ export default function CustomerPanel( {
 									type="text"
 									className="alkamy-desk-input"
 									value={ shipping.firstName }
-									disabled={ disabled }
+									disabled={ disabled || saving }
 									onChange={ ( e ) =>
 										updateShippingField(
 											'firstName',
@@ -796,7 +798,7 @@ export default function CustomerPanel( {
 									type="text"
 									className="alkamy-desk-input"
 									value={ shipping.lastName }
-									disabled={ disabled }
+									disabled={ disabled || saving }
 									onChange={ ( e ) =>
 										updateShippingField(
 											'lastName',
@@ -821,7 +823,7 @@ export default function CustomerPanel( {
 									type="text"
 									className="alkamy-desk-input"
 									value={ shipping.address1 }
-									disabled={ disabled }
+									disabled={ disabled || saving }
 									onChange={ ( e ) =>
 										updateShippingField(
 											'address1',
@@ -846,7 +848,7 @@ export default function CustomerPanel( {
 									type="text"
 									className="alkamy-desk-input"
 									value={ shipping.address2 }
-									disabled={ disabled }
+									disabled={ disabled || saving }
 									onChange={ ( e ) =>
 										updateShippingField(
 											'address2',
@@ -868,7 +870,7 @@ export default function CustomerPanel( {
 									type="text"
 									className="alkamy-desk-input"
 									value={ shipping.city }
-									disabled={ disabled }
+									disabled={ disabled || saving }
 									onChange={ ( e ) =>
 										updateShippingField(
 											'city',
@@ -893,7 +895,7 @@ export default function CustomerPanel( {
 									type="text"
 									className="alkamy-desk-input"
 									value={ shipping.state }
-									disabled={ disabled }
+									disabled={ disabled || saving }
 									onChange={ ( e ) =>
 										updateShippingField(
 											'state',
@@ -918,7 +920,7 @@ export default function CustomerPanel( {
 									type="text"
 									className="alkamy-desk-input"
 									value={ shipping.postcode }
-									disabled={ disabled }
+									disabled={ disabled || saving }
 									onChange={ ( e ) =>
 										updateShippingField(
 											'postcode',
@@ -942,7 +944,7 @@ export default function CustomerPanel( {
 									id={ `${ fieldPrefix }-ship-country` }
 									className="alkamy-desk-select"
 									value={ shipping.country }
-									disabled={ disabled }
+									disabled={ disabled || saving }
 									onChange={ ( e ) =>
 										updateShippingField(
 											'country',

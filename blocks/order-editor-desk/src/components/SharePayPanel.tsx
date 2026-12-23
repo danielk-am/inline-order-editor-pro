@@ -145,7 +145,9 @@ export default function SharePayPanel( {
 	);
 
 	const canDiscard =
-		order.status === 'pending' && order.createdVia === 'alkamy-sales-desk';
+		order.status === 'pending' &&
+		order.editable &&
+		order.createdVia === 'alkamy-sales-desk';
 
 	async function handleCopy( target: 'pay' | 'whatsapp', value: string ) {
 		if ( ! value ) {

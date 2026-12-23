@@ -680,6 +680,7 @@ export default function ItemsPanel( {
 								type="text"
 								className="alkamy-desk-input"
 								value={ customName }
+								disabled={ disabled || busy }
 								required
 								onChange={ ( e ) =>
 									setCustomName( e.target.value )
@@ -699,6 +700,7 @@ export default function ItemsPanel( {
 								inputMode="decimal"
 								className="alkamy-desk-input"
 								value={ customQty }
+								disabled={ disabled || busy }
 								required
 								onChange={ ( e ) =>
 									setCustomQty( e.target.value )
@@ -725,6 +727,7 @@ export default function ItemsPanel( {
 								inputMode="decimal"
 								className="alkamy-desk-input"
 								value={ customPrice }
+								disabled={ disabled || busy }
 								placeholder="0.00"
 								required
 								onChange={ ( e ) =>
@@ -747,6 +750,7 @@ export default function ItemsPanel( {
 								type="text"
 								className="alkamy-desk-input"
 								value={ customNote }
+								disabled={ disabled || busy }
 								onChange={ ( e ) =>
 									setCustomNote( e.target.value )
 								}
@@ -767,6 +771,7 @@ export default function ItemsPanel( {
 									id={ `${ fieldPrefix }-custom-tax` }
 									className="alkamy-desk-select"
 									value={ customTaxClass }
+									disabled={ disabled || busy }
 									onChange={ ( e ) =>
 										setCustomTaxClass( e.target.value )
 									}
@@ -826,6 +831,7 @@ export default function ItemsPanel( {
 								type="text"
 								className="alkamy-desk-input"
 								value={ deliveryName }
+								disabled={ disabled || busy }
 								required
 								onChange={ ( e ) =>
 									setDeliveryName( e.target.value )
@@ -852,6 +858,7 @@ export default function ItemsPanel( {
 								inputMode="decimal"
 								className="alkamy-desk-input"
 								value={ deliveryAmount }
+								disabled={ disabled || busy }
 								placeholder="0.00"
 								required
 								onChange={ ( e ) =>
