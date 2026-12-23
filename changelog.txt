@@ -1,5 +1,11 @@
 *** Alkamy Order Editor Pro for WooCommerce Changelog ***
 
+2026-12-23 - version 1.5.0
+* New - Upgrade WooCommerce > Invoicing to server-routed WPDS tabs (Documents & Layouts, Branding, Invoice Emails, Presets, and Payments where applicable) backed by alkamy-invoicing/v1 REST endpoints.
+* New - Move document-type layout assignment into the Documents & Layouts DataViews modal, add a Media Library logo picker with auto-refreshing preview on Branding, and retire legacy settings scripts on the React tabs.
+* Fix - Remove duplicate per-order heading and redundant back-link beneath the WPDS Page header in order mode.
+* Dev - Keep existing admin-post handlers, Stripe Connect OAuth flows, local PDF rendering, document numbering, and Marketplace parity boundaries unchanged.
+
 2026-12-21 - version 1.4.0
 * Unify the WooCommerce > Invoicing screen on the WordPress Design System (WPDS) Admin UI Page header, DataViews overview, ThemeProvider tokens, and quiet Alkamy branded footer.
 * Preserve all existing server-side invoicing forms, PDF rendering, and Stripe Connect OAuth handlers unchanged.

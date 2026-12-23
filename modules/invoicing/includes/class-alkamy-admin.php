@@ -15,15 +15,105 @@ final class Alkamy_Admin {
   add_action( 'alkamy_sync_order', array( __CLASS__, 'sync_order' ) );
   add_filter( 'ioefw_can_edit_order', static function ( $can, $order ) { foreach ( Alkamy_Documents::records( $order ) as $record ) { if ( 'invoice' === $record['snapshot']['type'] && ! in_array( $record['status'], array( 'void', 'uncollectible' ), true ) ) { return false; } } return $can && ! $order->get_meta( '_alkamy_pending_invoice' ); }, 10, 2 );
  }
+ public static function available_tabs() {
+  $tabs = array(
+   array(
+    'slug'  => 'documents',
+    'label' => __( 'Documents & Layouts', 'inline-order-editor-pro' ),
+    'href'  => self::url( 0, 'documents' ),
+   ),
+   array(
+    'slug'  => 'branding',
+    'label' => __( 'Branding', 'inline-order-editor-pro' ),
+    'href'  => self::url( 0, 'branding' ),
+   ),
+   array(
+    'slug'  => 'delivery',
+    'label' => __( 'Invoice Emails', 'inline-order-editor-pro' ),
+    'href'  => self::url( 0, 'delivery' ),
+   ),
+   array(
+    'slug'  => 'presets',
+    'label' => __( 'Presets', 'inline-order-editor-pro' ),
+    'href'  => self::url( 0, 'presets' ),
+   ),
+  );
+  if ( class_exists( 'Alkamy_Direct_Distribution', false ) || ( class_exists( 'Alkamy_Workspace', false ) && Alkamy_Workspace::singapore_store() ) ) {
+   $tabs[] = array(
+    'slug'  => 'payments',
+    'label' => __( 'Payments', 'inline-order-editor-pro' ),
+    'href'  => self::url( 0, 'payments' ),
+   );
+  }
+  return $tabs;
+ }
+ public static function active_tab() {
+  // Read-only screen navigation context; no state is modified.
+  // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A nonce is not required for read-only tab navigation.
+  $tab = isset( $_GET['tab'] ) && is_scalar( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : '';
+  foreach ( self::available_tabs() as $item ) {
+   if ( $tab === $item['slug'] ) {
+    return $tab;
+   }
+  }
+  return 'documents';
+ }
+ public static function document_type_row( $type ) {
+  $type        = is_string( $type ) ? $type : '';
+  $delivery    = class_exists( 'Alkamy_Invoice_Delivery', false ) ? Alkamy_Invoice_Delivery::settings() : array();
+  $brand       = class_exists( 'Alkamy_Layout', false ) ? Alkamy_Layout::brand() : array();
+  $layout_map  = get_option( 'alkamy_layout_templates', array() );
+  $layout_map  = is_array( $layout_map ) ? $layout_map : array();
+  $paper       = 'letter' === ( $brand['paper'] ?? '' ) ? __( 'US Letter', 'inline-order-editor-pro' ) : __( 'A4', 'inline-order-editor-pro' );
+  $density     = 'compact' === ( $brand['density'] ?? '' ) ? __( 'Compact', 'inline-order-editor-pro' ) : __( 'Standard', 'inline-order-editor-pro' );
+  $labels      = array(
+   'invoice'        => __( 'Invoice', 'inline-order-editor-pro' ),
+   'quotation'      => __( 'Quotation', 'inline-order-editor-pro' ),
+   'packing_slip'   => __( 'Packing slip', 'inline-order-editor-pro' ),
+   'delivery_order' => __( 'Delivery order', 'inline-order-editor-pro' ),
+   'credit_note'    => __( 'Credit note', 'inline-order-editor-pro' ),
+  );
+  $assigned_id   = absint( $layout_map[ $type ] ?? 0 );
+  $layout_post   = $assigned_id && function_exists( 'get_post' ) ? get_post( $assigned_id ) : null;
+  $is_custom     = $layout_post && 'alkamy_pdf_layout' === $layout_post->post_type && 'publish' === $layout_post->post_status;
+  $layout_name   = $is_custom ? $layout_post->post_title : __( 'Folio house layout', 'inline-order-editor-pro' );
+  $edit_url      = $is_custom && current_user_can( 'edit_post', $assigned_id ) && function_exists( 'get_edit_post_link' ) ? (string) get_edit_post_link( $assigned_id, 'raw' ) : '';
+  $delivery_mode = 'invoice' === $type ? ( ! empty( $delivery['enabled'] ) ? 'auto' : 'manual' ) : 'on_demand';
+  $sample_url    = add_query_arg(
+   array(
+    'action'   => 'alkamy_layout_sample',
+    'type'     => $type,
+    '_wpnonce' => wp_create_nonce( 'alkamy_layout_sample' ),
+   ),
+   admin_url( 'admin-post.php' )
+  );
+  return array(
+   'id'             => $type,
+   'label'          => $labels[ $type ] ?? ucwords( str_replace( '_', ' ', $type ) ),
+   'layoutName'     => $layout_name,
+   'layoutSource'   => $is_custom ? 'custom' : 'house',
+   'layoutEditUrl'  => $edit_url,
+   'deliveryStatus' => $delivery_mode,
+   'paper'          => $paper,
+   'density'        => $density,
+   'sampleUrl'      => $sample_url,
+  );
+ }
  public static function enqueue_wpds_assets( $hook_suffix ) {
   $expected = '' !== self::$screen_hook ? self::$screen_hook : 'woocommerce_page_alkamy-invoicing';
   if ( $hook_suffix !== $expected || ! current_user_can( 'manage_woocommerce' ) ) {
    return;
   }
+  // Read-only screen navigation context; no state is modified.
+  // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A nonce is not required for read-only asset gating.
+  $order_id = isset( $_GET['order_id'] ) ? absint( $_GET['order_id'] ) : 0;
+  if ( 0 === $order_id && 'branding' === self::active_tab() && function_exists( 'wp_enqueue_media' ) ) {
+   wp_enqueue_media();
+  }
   $plugin_file      = defined( 'IOEFWP_PLUGIN_FILE' ) ? IOEFWP_PLUGIN_FILE : dirname( ALKAMY_INVOICING_FILE, 3 ) . '/inline-order-editor-pro.php';
   $plugin_dir       = plugin_dir_path( $plugin_file );
   $plugin_url       = plugin_dir_url( $plugin_file );
-  $fallback_version = defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.4.0';
+  $fallback_version = defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.5.0';
   $asset_file       = $plugin_dir . 'build/index.asset.php';
   $asset            = is_readable( $asset_file )
    ? include $asset_file
@@ -58,65 +148,46 @@ final class Alkamy_Admin {
   // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A nonce is not required for read-only header state.
   $order_id   = isset( $_GET['order_id'] ) ? absint( $_GET['order_id'] ) : 0;
   $order      = $order_id && function_exists( 'wc_get_order' ) && current_user_can( 'edit_shop_order', $order_id ) ? wc_get_order( $order_id ) : false;
+  $active_tab = self::active_tab();
+  $tabs       = self::available_tabs();
   $delivery   = class_exists( 'Alkamy_Invoice_Delivery', false ) ? Alkamy_Invoice_Delivery::settings() : array();
   $brand      = class_exists( 'Alkamy_Layout', false ) ? Alkamy_Layout::brand() : array();
-  $layout_map = get_option( 'alkamy_layout_templates', array() );
-  $layout_map = is_array( $layout_map ) ? $layout_map : array();
   $connection = get_option( 'alkamy_service_connection', array() );
   $connection = is_array( $connection ) ? $connection : array();
   $presets    = class_exists( 'Alkamy_Documents', false ) ? Alkamy_Documents::clean_sections( get_option( 'alkamy_presets', array() ) ) : array();
   $paper      = 'letter' === ( $brand['paper'] ?? '' ) ? __( 'US Letter', 'inline-order-editor-pro' ) : __( 'A4', 'inline-order-editor-pro' );
   $density    = 'compact' === ( $brand['density'] ?? '' ) ? __( 'Compact', 'inline-order-editor-pro' ) : __( 'Standard', 'inline-order-editor-pro' );
-  $labels     = array(
-   'invoice'        => __( 'Invoice', 'inline-order-editor-pro' ),
-   'quotation'      => __( 'Quotation', 'inline-order-editor-pro' ),
-   'packing_slip'   => __( 'Packing slip', 'inline-order-editor-pro' ),
-   'delivery_order' => __( 'Delivery order', 'inline-order-editor-pro' ),
-   'credit_note'    => __( 'Credit note', 'inline-order-editor-pro' ),
-  );
+  $types      = class_exists( 'Alkamy_Documents', false ) ? Alkamy_Documents::TYPES : array( 'invoice', 'quotation', 'packing_slip', 'delivery_order', 'credit_note' );
   $doc_types  = array();
-  $types      = class_exists( 'Alkamy_Documents', false ) ? Alkamy_Documents::TYPES : array_keys( $labels );
   foreach ( $types as $type ) {
-   $assigned_id   = absint( $layout_map[ $type ] ?? 0 );
-   $layout_post   = $assigned_id ? get_post( $assigned_id ) : null;
-   $is_custom     = $layout_post && 'alkamy_pdf_layout' === $layout_post->post_type && 'publish' === $layout_post->post_status;
-   $layout_name   = $is_custom ? $layout_post->post_title : __( 'Folio house layout', 'inline-order-editor-pro' );
-   $edit_url      = $is_custom && current_user_can( 'edit_post', $assigned_id ) ? (string) get_edit_post_link( $assigned_id, 'raw' ) : '';
-   $delivery_mode = 'invoice' === $type ? ( ! empty( $delivery['enabled'] ) ? 'auto' : 'manual' ) : 'on_demand';
-   $sample_url    = wp_nonce_url(
-    add_query_arg(
-     array(
-      'action' => 'alkamy_layout_sample',
-      'type'   => $type,
-     ),
-     admin_url( 'admin-post.php' )
-    ),
-    'alkamy_layout_sample'
-   );
-   $doc_types[]   = array(
-    'id'             => $type,
-    'label'          => $labels[ $type ] ?? ucwords( str_replace( '_', ' ', $type ) ),
-    'layoutName'     => $layout_name,
-    'layoutSource'   => $is_custom ? 'custom' : 'house',
-    'layoutEditUrl'  => $edit_url,
-    'deliveryStatus' => $delivery_mode,
-    'paper'          => $paper,
-    'density'        => $density,
-    'sampleUrl'      => $sample_url,
-   );
+   $doc_types[] = self::document_type_row( $type );
   }
   $hpos       = class_exists( 'Automattic\\WooCommerce\\Utilities\\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
   $orders_url = $hpos ? admin_url( 'admin.php?page=wc-orders' ) : admin_url( 'edit.php?post_type=shop_order' );
-  return array(
-   'version'        => defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.4.0',
-   'mode'           => $order_id > 0 ? 'order' : 'settings',
-   'orderNumber'    => $order ? (string) $order->get_order_number() : '',
-   'orderEditUrl'   => $order ? (string) $order->get_edit_order_url() : '',
-   'settingsUrl'    => self::url(),
-   'layoutsListUrl' => admin_url( 'edit.php?post_type=alkamy_pdf_layout' ),
-   'newLayoutUrl'   => admin_url( 'post-new.php?post_type=alkamy_pdf_layout' ),
-   'ordersUrl'      => $orders_url,
-   'status'         => array(
+  $is_sg      = class_exists( 'Alkamy_Workspace', false ) && Alkamy_Workspace::singapore_store();
+  $payload    = array(
+   'version'          => defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.5.0',
+   'mode'             => $order_id > 0 ? 'order' : 'settings',
+   'activeTab'        => $active_tab,
+   'tabs'             => $tabs,
+   'restNamespace'    => 'alkamy-invoicing/v1',
+   'isSingaporeStore' => $is_sg,
+   'sampleBaseUrl'    => add_query_arg(
+    array(
+     'action'   => 'alkamy_layout_sample',
+     '_wpnonce' => wp_create_nonce( 'alkamy_layout_sample' ),
+    ),
+    admin_url( 'admin-post.php' )
+   ),
+   'currentYear'      => function_exists( 'wp_date' ) ? (string) wp_date( 'Y' ) : gmdate( 'Y' ),
+   'currentMonth'     => function_exists( 'wp_date' ) ? (string) wp_date( 'm' ) : gmdate( 'm' ),
+   'orderNumber'      => $order ? (string) $order->get_order_number() : '',
+   'orderEditUrl'     => $order ? (string) $order->get_edit_order_url() : '',
+   'settingsUrl'      => self::url(),
+   'layoutsListUrl'   => admin_url( 'edit.php?post_type=alkamy_pdf_layout' ),
+   'newLayoutUrl'     => admin_url( 'post-new.php?post_type=alkamy_pdf_layout' ),
+   'ordersUrl'        => $orders_url,
+   'status'           => array(
     'localPdfAvailable'      => class_exists( 'Alkamy_Local_Pdf', false ) && Alkamy_Local_Pdf::available(),
     'autoDeliveryEnabled'    => ! empty( $delivery['enabled'] ),
     'autoDeliveryEmailCount' => isset( $delivery['email_ids'] ) && is_array( $delivery['email_ids'] ) ? count( $delivery['email_ids'] ) : 0,
@@ -126,10 +197,84 @@ final class Alkamy_Admin {
     'density'                => $density,
     'presetCount'            => count( $presets ),
    ),
-   'documentTypes'  => $doc_types,
+   'documentTypes'    => $doc_types,
   );
+  if ( 0 === $order_id && 'documents' === $active_tab ) {
+   $available_layouts = array();
+   if ( function_exists( 'get_posts' ) ) {
+    $layout_posts = get_posts(
+     array(
+      'post_type'   => 'alkamy_pdf_layout',
+      'post_status' => 'publish',
+      'numberposts' => 100,
+      'orderby'     => 'title',
+      'order'       => 'ASC',
+     )
+    );
+    if ( is_array( $layout_posts ) ) {
+     foreach ( $layout_posts as $layout_post ) {
+      if ( ! current_user_can( 'edit_post', $layout_post->ID ) ) {
+       continue;
+      }
+      $available_layouts[] = array(
+       'id'      => (int) $layout_post->ID,
+       'title'   => (string) $layout_post->post_title,
+       'editUrl' => function_exists( 'get_edit_post_link' ) ? (string) get_edit_post_link( $layout_post->ID, 'raw' ) : '',
+      );
+     }
+    }
+   }
+   $payload['availableLayouts'] = $available_layouts;
+  } elseif ( 0 === $order_id && 'branding' === $active_tab ) {
+   $logo_id             = absint( $brand['logo_id'] ?? 0 );
+   $payload['branding'] = array(
+    'identity'  => class_exists( 'Alkamy_Layout', false ) ? Alkamy_Layout::identity() : array(
+     'name'     => '',
+     'address'  => '',
+     'uen'      => '',
+     'gst'      => '',
+     'peppolId' => '',
+    ),
+    'brand'     => $brand,
+    'logoUrl'   => $logo_id && class_exists( 'Alkamy_Layout', false ) ? (string) Alkamy_Layout::raster( $logo_id ) : '',
+    'logoTitle' => $logo_id && function_exists( 'get_the_title' ) ? (string) get_the_title( $logo_id ) : '',
+   );
+  } elseif ( 0 === $order_id && 'delivery' === $active_tab ) {
+   $defaults            = class_exists( 'Alkamy_Invoice_Settings', false ) ? Alkamy_Invoice_Settings::defaults() : array(
+    'enabled'          => false,
+    'email_ids'        => array( 'customer_processing_order', 'customer_completed_order' ),
+    'numbering_prefix' => '{year}{month}-',
+    'number_padding'   => 6,
+   );
+   $delivery_values     = array_merge( $defaults, $delivery );
+   $wpc                 = 'wpc-pdf-invoices-premium/wpc-pdf-invoices.php';
+   $wpc_conflict        = in_array( $wpc, (array) get_option( 'active_plugins', array() ), true ) || ( function_exists( 'get_site_option' ) && array_key_exists( $wpc, (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+   $payload['delivery'] = array(
+    'enabled'          => ! empty( $delivery_values['enabled'] ),
+    'email_ids'        => isset( $delivery_values['email_ids'] ) && is_array( $delivery_values['email_ids'] ) ? array_values( $delivery_values['email_ids'] ) : array(),
+    'numbering_prefix' => (string) ( $delivery_values['numbering_prefix'] ?? '{year}{month}-' ),
+    'number_padding'   => (int) ( $delivery_values['number_padding'] ?? 6 ),
+    'emailLabels'      => class_exists( 'Alkamy_Invoice_Settings', false ) ? Alkamy_Invoice_Settings::email_labels() : array(),
+    'wpCleverConflict' => $wpc_conflict,
+   );
+  } elseif ( 0 === $order_id && 'presets' === $active_tab ) {
+   $payload['presets'] = $presets;
+  }
+  return $payload;
  }
- public static function url( $id = 0 ) { return add_query_arg( array( 'page'=>'alkamy-invoicing', 'order_id'=>$id ), admin_url( 'admin.php' ) ); }
+ public static function url( $id = 0, $tab = '' ) {
+  $args = array( 'page' => 'alkamy-invoicing' );
+  $id   = (int) $id;
+  if ( $id > 0 ) {
+   $args['order_id'] = $id;
+  } elseif ( '' !== $tab ) {
+   $clean_tab = function_exists( 'sanitize_key' ) ? sanitize_key( $tab ) : (string) preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $tab ) );
+   if ( '' !== $clean_tab ) {
+    $args['tab'] = $clean_tab;
+   }
+  }
+  return add_query_arg( $args, admin_url( 'admin.php' ) );
+ }
  private static function form( $action, $order_id = 0, $doc = '' ) {
   echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="alkamy_action"><input type="hidden" name="operation" value="' . esc_attr( $action ) . '"><input type="hidden" name="order_id" value="' . esc_attr( $order_id ) . '"><input type="hidden" name="document_id" value="' . esc_attr( $doc ) . '">';
   wp_nonce_field( 'alkamy_action' );
@@ -138,27 +283,37 @@ final class Alkamy_Admin {
   if ( ! current_user_can( 'manage_woocommerce' ) ) { wp_die( esc_html__( 'Access denied.', 'inline-order-editor-pro' ) ); }
   // Read-only navigation: capability and order permissions are checked below; no data is changed.
   // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A nonce is not required to view an authorised order.
-  $id = isset( $_GET['order_id'] ) ? absint( $_GET['order_id'] ) : 0;
-  $order = $id ? wc_get_order( $id ) : false;
-  wp_enqueue_style( 'alkamy-admin', plugins_url( 'assets/admin.css', ALKAMY_INVOICING_FILE ), array(), '0.1.26' );
-  wp_enqueue_script( 'alkamy-admin', plugins_url( 'assets/admin.js', ALKAMY_INVOICING_FILE ), array(), '0.1.26', true );
+  $id              = isset( $_GET['order_id'] ) ? absint( $_GET['order_id'] ) : 0;
+  $order           = $id ? wc_get_order( $id ) : false;
+  $active_tab      = 0 === $id ? self::active_tab() : '';
+  $workspace_class = 'wrap alkamy alkamy-inv-workspace';
+  if ( $id > 0 ) {
+   $workspace_class .= ' alkamy-inv-workspace--order';
+  } elseif ( 'payments' === $active_tab ) {
+   $workspace_class .= ' alkamy-inv-workspace--payments';
+  }
+  if ( $id > 0 || 'payments' === $active_tab ) {
+   wp_enqueue_style( 'alkamy-admin', plugins_url( 'assets/admin.css', ALKAMY_INVOICING_FILE ), array(), '0.1.26' );
+   wp_enqueue_script( 'alkamy-admin', plugins_url( 'assets/admin.js', ALKAMY_INVOICING_FILE ), array(), '0.1.26', true );
+  }
   echo '<div class="alkamy-inv-root"><div class="alkamy-inv-shell">';
   echo '<div id="alkamy-invoicing-app" class="alkamy-inv-app"><header class="alkamy-inv-fallback-header"><h1>' . esc_html__( 'Alkamy Invoicing', 'inline-order-editor-pro' ) . '</h1><p>' . esc_html__( 'Invoices, quotations, packing slips and credit notes.', 'inline-order-editor-pro' ) . '</p></header></div>';
-  echo '<div class="wrap alkamy alkamy-inv-workspace">';
+  echo '<div class="' . esc_attr( $workspace_class ) . '">';
   $notice = get_transient( 'alkamy_notice_' . get_current_user_id() );
-  if ( $notice ) { delete_transient( 'alkamy_notice_' . get_current_user_id() ); echo '<div class="notice notice-info"><p>' . esc_html( $notice ) . '</p></div>'; }
-  if ( $order && current_user_can( 'edit_shop_order', $id ) ) { echo '<p class="alkamy-inv-backlink"><a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Connection and presets', 'inline-order-editor-pro' ) . '</a></p>';self::order_page( $order ); }
-  elseif ( $id ) { echo '<p class="alkamy-inv-backlink"><a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Connection and presets', 'inline-order-editor-pro' ) . '</a></p><p>' . esc_html__( 'Order not found or inaccessible.', 'inline-order-editor-pro' ) . '</p>'; }
-  else { self::settings_page(); }
+  if ( $notice ) { delete_transient( 'alkamy_notice_' . get_current_user_id() ); echo '<div class="notice notice-info alkamy-inv-server-notice"><p>' . esc_html( $notice ) . '</p></div>'; }
+  if ( $order && current_user_can( 'edit_shop_order', $id ) ) {
+   self::order_page( $order );
+  } elseif ( $id ) {
+   echo '<p>' . esc_html__( 'Order not found or inaccessible.', 'inline-order-editor-pro' ) . '</p>';
+  } elseif ( 'payments' === $active_tab ) {
+   if ( class_exists( 'Alkamy_Direct_Distribution', false ) ) {
+    Alkamy_Direct_Distribution::render();
+   }
+   if ( class_exists( 'Alkamy_Workspace', false ) && Alkamy_Workspace::singapore_store() ) {
+    echo '<section class="alkamy-inv-section"><h2>InvoiceNow</h2><p>' . esc_html__( 'Not connected. Access Point selection and onboarding are required before electronic invoice transmission.', 'inline-order-editor-pro' ) . '</p></section>';
+   }
+  }
   echo '</div><div id="alkamy-invoicing-footer" class="alkamy-inv-footer-mount"></div></div></div>';
- }
- private static function settings_page() {
-  Alkamy_Layout_Editor::settings();
-  Alkamy_Invoice_Settings::render();
-  echo '<section class="alkamy-card" id="alkamy-presets"><h2>' . esc_html__( 'Section and terms presets', 'inline-order-editor-pro' ) . '</h2>';self::form( 'presets' );self::section_editor( get_option( 'alkamy_presets', array() ), false );echo '<button class="button button-primary">' . esc_html__( 'Save presets', 'inline-order-editor-pro' ) . '</button></form></section>';
-  if ( class_exists( 'Alkamy_Direct_Distribution', false ) ) { Alkamy_Direct_Distribution::render(); }
-  if ( Alkamy_Workspace::singapore_store() ) { echo '<section class="alkamy-card"><h2>InvoiceNow</h2><p>' . esc_html__( 'Not connected. Access Point selection and onboarding are required before electronic invoice transmission.', 'inline-order-editor-pro' ) . '</p></section>'; }
-  echo '<p>' . esc_html__( 'To create documents, open an order and enable Invoicing mode.', 'inline-order-editor-pro' ) . '</p>';
  }
  public static function section_editor( $rows, $allow_presets = true ) {
   echo '<p class="screen-reader-text alkamy-section-status" aria-live="polite"></p><div class="alkamy-sections">'; foreach ( $rows as $i=>$row ) { self::section_row( $i, $row, $allow_presets ); } echo '</div><template class="alkamy-row-template">';self::section_row( '__INDEX__', array( 'heading'=>'', 'body'=>'', 'documents'=>Alkamy_Documents::TYPES ), $allow_presets );echo '</template><p><button type="button" class="button alkamy-add">' . esc_html__( 'Add section', 'inline-order-editor-pro' ) . '</button></p>';
@@ -183,7 +338,7 @@ final class Alkamy_Admin {
   if ( $allow_presets ) {
    echo '<label>' . esc_html__( 'Preset', 'inline-order-editor-pro' ) . '<select class="alkamy-section-preset"><option value="">' . esc_html__( 'Choose a preset…', 'inline-order-editor-pro' ) . '</option>';
    foreach ( Alkamy_Documents::clean_sections( get_option( 'alkamy_presets', array() ) ) as $preset ) { echo '<option value="' . esc_attr( wp_json_encode( $preset ) ) . '">' . esc_html( $preset['heading'] ) . '</option>'; }
-   echo '</select></label><a target="_blank" rel="noopener" href="' . esc_url( self::url() . '#alkamy-presets' ) . '">' . esc_html__( 'Edit presets ↗', 'inline-order-editor-pro' ) . '</a>';
+   echo '</select></label><a target="_blank" rel="noopener" href="' . esc_url( self::url( 0, 'presets' ) ) . '">' . esc_html__( 'Edit presets ↗', 'inline-order-editor-pro' ) . '</a>';
   }
   echo '<label>' . esc_html__( 'Position in document', 'inline-order-editor-pro' ) . '<select data-field="position" name="sections[' . esc_attr( $i ) . '][position]">';
   foreach ( array( 'before_items'=>'Before item table', 'after_items'=>'After item table', 'footer'=>'Footer (end of document)' ) as $position=>$label ) { echo '<option value="' . esc_attr( $position ) . '" ' . selected( $row['position'] ?? 'after_items', $position, false ) . '>' . esc_html( $label ) . '</option>'; }

@@ -4,7 +4,7 @@ Tags: woocommerce, phone orders, manual orders, order discount, repeat order
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,7 +50,7 @@ Save order changes before relying on a final PDF. An export does not charge a cu
 
 == Installation ==
 
-1. Install and activate WooCommerce and Alkamy Order Editor for WooCommerce. Use the current Free 1.0.10-alpha package with Pro 1.4.0.
+1. Install and activate WooCommerce and Alkamy Order Editor for WooCommerce. Use the current Free 1.0.10-alpha package with Pro 1.5.0.
 2. Upload the Pro ZIP under Plugins > Add Plugin > Upload Plugin, then activate it.
 3. Set your logo and business details under WooCommerce > Invoicing > Document branding and PDF layouts.
 4. Open an order and enable Invoicing mode. Edit the sections and save the order.
@@ -104,6 +104,11 @@ Stripe terms: https://stripe.com/legal
 5. Preview and download buttons for each document.
 
 == Changelog ==
+
+= 1.5.0 =
+* Upgrade WooCommerce > Invoicing to server-routed WPDS tabs (Documents & Layouts, Branding, Invoice Emails, Presets, and Payments where applicable) with namespaced `alkamy-invoicing/v1` REST endpoints.
+* Move document-type layout assignment into the Documents & Layouts DataViews modal, add a Media Library logo picker with auto-refreshing PDF preview on Branding, and retire legacy settings scripts on the React tabs.
+* Clean up duplicate per-order header markup and preserve existing admin-post handlers, Stripe Connect OAuth flows, local PDF rendering, and invoice archives unchanged.
 
 = 1.4.0 =
 * Unify the WooCommerce > Invoicing admin screen on the WordPress Design System (WPDS) Admin UI Page header, ThemeProvider tokens, flush DataViews document layout overview, and quiet Alkamy branded footer.

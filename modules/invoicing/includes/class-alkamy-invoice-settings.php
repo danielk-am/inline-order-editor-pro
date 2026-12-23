@@ -52,6 +52,6 @@ final class Alkamy_Invoice_Settings {
    update_option('alkamy_invoice_delivery',$clean,false);
    set_transient('alkamy_notice_' . get_current_user_id(),__('Invoice delivery settings saved.','inline-order-editor-pro'),60);
   } catch(InvalidArgumentException $error){set_transient('alkamy_notice_' . get_current_user_id(),$error->getMessage(),60);}
-  wp_safe_redirect(Alkamy_Admin::url() . '#invoice-delivery');exit;
+  wp_safe_redirect(Alkamy_Admin::url(0,'delivery'));exit;
  }
 }
