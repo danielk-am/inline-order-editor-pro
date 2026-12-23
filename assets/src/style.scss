@@ -14,6 +14,95 @@ body.woocommerce_page_alkamy-invoicing {
 		gap: var( --wpds-dimension-gap-lg, 16px );
 		min-width: min( 560px, 85vw );
 
+		form,
+		&__body {
+			display: flex;
+			flex-direction: column;
+			gap: var( --wpds-dimension-gap-lg, 16px );
+		}
+
+		&__body > p {
+			margin: 0;
+			font-size: 13px;
+			line-height: 20px;
+			color: var( --wpds-color-foreground-content-neutral, #1e1e1e );
+		}
+
+		.alkamy-inv-fieldset {
+			border: 0;
+			margin: 0;
+			padding: 0;
+			display: flex;
+			flex-direction: column;
+			gap: var( --wpds-dimension-gap-sm, 8px );
+		}
+
+		.alkamy-inv-field-label {
+			padding: 0;
+			margin-bottom: var( --wpds-dimension-gap-xs, 4px );
+			font-size: 11px;
+			font-weight: 500;
+			line-height: 1.4;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
+			color: var( --wpds-color-foreground-content-neutral, #1e1e1e );
+		}
+
+		.alkamy-inv-checkbox-stack {
+			display: flex;
+			flex-direction: column;
+			gap: var( --wpds-dimension-gap-sm, 8px );
+		}
+
+		.alkamy-inv-help {
+			margin: 0;
+			font-size: 12px;
+			line-height: 18px;
+			color: var( --wpds-color-foreground-content-neutral-weak, #646970 );
+		}
+
+		.alkamy-inv-position-field {
+			display: flex;
+			flex-direction: column;
+			gap: var( --wpds-dimension-gap-sm, 8px );
+		}
+
+		.alkamy-inv-position-strip {
+			display: flex;
+			flex-direction: column;
+			gap: 2px;
+			padding: var( --wpds-dimension-padding-xs, 4px );
+			border: 1px solid var( --wpds-color-stroke-surface-neutral-weak, #e0e0e0 );
+			border-radius: var( --wpds-border-radius-xs, 2px );
+			background: var( --wpds-color-background-surface-neutral, #fcfcfc );
+
+			&__zone {
+				display: flex;
+				align-items: center;
+				padding: 4px 8px;
+				border: 1px dashed var( --wpds-color-stroke-surface-neutral-weak, #e0e0e0 );
+				border-radius: var( --wpds-border-radius-xs, 2px );
+				font-size: 11px;
+				line-height: 16px;
+				color: var( --wpds-color-foreground-content-neutral-weak, #646970 );
+				background: var( --wpds-color-background-surface-neutral-strong, #ffffff );
+
+				&--fixed {
+					border-style: solid;
+					background: var( --wpds-color-background-surface-neutral-weak, #f0f0f0 );
+					font-weight: 500;
+				}
+
+				&--active {
+					border-style: solid;
+					border-color: var( --wpds-color-stroke-interactive-brand, #3858e9 );
+					background: var( --wpds-color-background-interactive-brand-weak, #edf1ff );
+					color: var( --wpds-color-foreground-interactive-brand, #1d39a3 );
+					font-weight: 600;
+				}
+			}
+		}
+
 		&__actions {
 			display: flex;
 			justify-content: flex-end;
@@ -194,6 +283,86 @@ body.woocommerce_page_alkamy-invoicing {
 		font-size: 12px;
 		line-height: 18px;
 		color: var( --wpds-color-foreground-content-neutral-weak, #646970 );
+	}
+
+	.alkamy-inv-inline-notice {
+		margin-bottom: var( --wpds-dimension-gap-lg, 16px );
+
+		.components-notice {
+			margin: 0;
+		}
+	}
+
+	.alkamy-inv-fieldset {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var( --wpds-dimension-gap-sm, 8px );
+	}
+
+	.alkamy-inv-fieldset > .alkamy-inv-field-label {
+		padding: 0;
+		margin-bottom: var( --wpds-dimension-gap-xs, 4px );
+	}
+
+	.alkamy-inv-checkbox-stack {
+		display: flex;
+		flex-direction: column;
+		gap: var( --wpds-dimension-gap-sm, 8px );
+	}
+
+	.alkamy-inv-number-preview {
+		display: inline-flex;
+		align-items: baseline;
+		gap: var( --wpds-dimension-gap-sm, 8px );
+		padding: var( --wpds-dimension-padding-sm, 8px ) var( --wpds-dimension-padding-md, 12px );
+		border: 1px solid var( --wpds-color-stroke-surface-neutral-weak, #e0e0e0 );
+		border-radius: var( --wpds-border-radius-xs, 2px );
+		background: var( --wpds-color-background-surface-neutral, #fcfcfc );
+		width: fit-content;
+
+		&__label {
+			font-size: 12px;
+			color: var( --wpds-color-foreground-content-neutral-weak, #646970 );
+		}
+
+		&__value {
+			font-size: 13px;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+			color: var( --wpds-color-foreground-content-neutral, #1e1e1e );
+			background: transparent;
+			padding: 0;
+		}
+	}
+
+	.alkamy-inv-doc-tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var( --wpds-dimension-gap-xs, 4px );
+	}
+
+	.alkamy-inv-preset-excerpt {
+		display: block;
+		max-width: 320px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 13px;
+		color: var( --wpds-color-foreground-content-neutral-weak, #50575e );
+	}
+
+	.alkamy-inv-empty-state {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var( --wpds-dimension-gap-sm, 8px );
+
+		> p {
+			margin: 0 0 var( --wpds-dimension-gap-xs, 4px );
+		}
 	}
 
 	.alkamy-inv-branding-preview {

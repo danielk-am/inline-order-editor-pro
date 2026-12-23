@@ -24,7 +24,9 @@ import type {
 } from '../types';
 import { resolveLegacyHashRedirect } from '../utils/invoicingHelpers';
 import { BrandingTab } from './BrandingTab';
+import { DeliveryTab } from './DeliveryTab';
 import { DocumentsTab } from './DocumentsTab';
+import { PresetsTab } from './PresetsTab';
 
 interface NoticeItem extends InvoicingNotice {
 	id: number;
@@ -335,7 +337,7 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 					>
 						{ activeTab === 'branding'
 							? __( 'Save branding', 'inline-order-editor-pro' )
-							: __( 'Save changes', 'inline-order-editor-pro' ) }
+							: __( 'Save delivery settings', 'inline-order-editor-pro' ) }
 					</Button>
 				</div>
 			);
@@ -356,9 +358,6 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 		status.presetCount,
 		tabHref,
 	] );
-
-	// Keep shell callback referenced for upcoming tab components (Task 7).
-	void onHeaderActionsChange;
 
 	const headerActions = customHeaderActions ?? defaultHeaderActions;
 
@@ -382,15 +381,25 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 					/>
 				);
 			case 'delivery':
+				return (
+					<DeliveryTab
+						boot={ boot }
+						onNotice={ onNotice }
+						onClearNotices={ onClearNotices }
+						onDirtyChange={ onDirtyChange }
+						onRegisterSave={ onRegisterSave }
+						onStatusChange={ onStatusChange }
+					/>
+				);
 			case 'presets':
 				return (
-					<div className="alkamy-inv-settings">
-						<section className="alkamy-inv-section alkamy-inv-measure">
-							<p className="alkamy-inv-placeholder">
-								{ __( 'Loading settings panel…', 'inline-order-editor-pro' ) }
-							</p>
-						</section>
-					</div>
+					<PresetsTab
+						boot={ boot }
+						onNotice={ onNotice }
+						onClearNotices={ onClearNotices }
+						onStatusChange={ onStatusChange }
+						onHeaderActionsChange={ onHeaderActionsChange }
+					/>
 				);
 			case 'payments':
 				return null;
