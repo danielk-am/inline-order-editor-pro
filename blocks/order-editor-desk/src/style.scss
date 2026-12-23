@@ -63,13 +63,7 @@
 	}
 }
 
-.alkamy-desk-root .alkamy-desk-gate {
-	padding: 20px;
-	border: 1px solid var(--alkamy-desk-border);
-	border-radius: var(--alkamy-desk-radius);
-	background: var(--alkamy-desk-bg);
-}
-
+.alkamy-desk-root .alkamy-desk-gate,
 .alkamy-desk-root.alkamy-desk-gate {
 	padding: 20px;
 	border: 1px solid var(--alkamy-desk-border);
@@ -887,9 +881,15 @@ body.admin-bar .alkamy-desk-root .alkamy-desk-summary {
 		gap: 8px;
 		align-items: stretch;
 
+		input,
 		.alkamy-desk-input {
 			flex: 1 1 auto;
 			min-width: 0;
+		}
+
+		button {
+			white-space: nowrap;
+			flex-shrink: 0;
 		}
 
 		@media (max-width: 480px) {

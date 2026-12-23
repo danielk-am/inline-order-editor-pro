@@ -8,7 +8,7 @@ if ( 'cli' !== PHP_SAPI ) {
 
 define( 'ABSPATH', dirname( __DIR__ ) . '/' );
 define( 'IOEFWP_PLUGIN_FILE', dirname( __DIR__ ) . '/inline-order-editor-pro.php' );
-define( 'IOEFWP_VERSION', '1.5.0' );
+define( 'IOEFWP_VERSION', '1.6.0' );
 
 $GLOBALS['test_state'] = array(
 	'caps'             => array( 'edit_shop_orders' => true ),
@@ -31,6 +31,8 @@ $GLOBALS['test_state'] = array(
 	'last_order_query' => array(),
 	'trashed_orders'   => array(),
 	'deleted_orders'   => array(),
+	'wc_admin_loaded'  => false,
+	'wc_save_in_upd'   => false,
 );
 
 class WP_Error {
@@ -402,6 +404,7 @@ class WC_Order {
 	public $date_paid      = null;
 	public $total_refunded = 0.0;
 	public $refunds        = array();
+	public $transaction_id = '';
 	public $items          = array();
 	public $meta           = array();
 	public $notes          = array();
@@ -475,6 +478,9 @@ class WC_Order {
 	}
 	public function get_refunds() {
 		return $this->refunds;
+	}
+	public function get_transaction_id() {
+		return $this->transaction_id;
 	}
 	public function get_discount_total() {
 		return 0.0;
@@ -750,7 +756,8 @@ class IOEFW_Orders {
 		return $order;
 	}
 	public static function update_item( WC_Order $order, $item_id, $field, $raw_value, array $tax_args = array() ) {
-		$GLOBALS['test_state']['last_tax_args'] = $tax_args;
+		$GLOBALS['test_state']['last_tax_args']  = $tax_args;
+		$GLOBALS['test_state']['wc_save_in_upd'] = function_exists( 'wc_save_order_items' );
 		$item                                   = $order->get_item( $item_id );
 		if ( ! $item ) {
 			return new WP_Error( 'ioefw_no_item', 'That line is no longer on this order.' );
@@ -1266,6 +1273,28 @@ $data = $res->get_data();
 $hash = $data['hash'];
 rest_assert( 200 === $res->get_status() && has_no_store( $res ) && 365.0 === (float) ( $data['totals']['total'] ?? 0 ), 'PATCH /items/{item_id} updates quantity with valid hash' );
 
+// Verify update_item() loads WC_ABSPATH/includes/admin/wc-admin-functions.php before IOEFW_Orders::update_item() when wc_save_order_items is absent.
+$wc_stub_dir   = sys_get_temp_dir() . '/ioefwp-wc-stub-' . getmypid();
+$wc_admin_dir  = $wc_stub_dir . '/includes/admin';
+$wc_admin_file = $wc_admin_dir . '/wc-admin-functions.php';
+mkdir( $wc_admin_dir, 0700, true );
+file_put_contents( $wc_admin_file, "<?php\n\$GLOBALS['test_state']['wc_admin_loaded'] = true;\nfunction wc_save_order_items() {}\n" );
+define( 'WC_ABSPATH', $wc_stub_dir . '/' );
+rest_assert( ! function_exists( 'wc_save_order_items' ), 'wc_save_order_items is initially absent before PATCH /items/{item_id}' );
+$res_wc = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)/items/(?P<item_id>\d+)', 'PATCH', array( 'field' => 'quantity', 'value' => '3', 'hash' => $hash ), array( 'id' => $order_id, 'item_id' => $product_item_id ) );
+unlink( $wc_admin_file );
+rmdir( $wc_admin_dir );
+rmdir( $wc_stub_dir . '/includes' );
+rmdir( $wc_stub_dir );
+$hash = $res_wc->get_data()['hash'];
+rest_assert(
+	200 === $res_wc->get_status()
+	&& true === $GLOBALS['test_state']['wc_admin_loaded']
+	&& true === $GLOBALS['test_state']['wc_save_in_upd']
+	&& function_exists( 'wc_save_order_items' ),
+	'PATCH /items/{item_id} loads wc-admin-functions.php before IOEFW_Orders::update_item() when wc_save_order_items is absent'
+);
+
 // POST discount stale -> 409, then valid 10% discount.
 $res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)/discount', 'POST', array( 'amount' => '10%', 'label' => 'VIP', 'hash' => 'bad' ), array( 'id' => $order_id ) );
 rest_assert( 409 === $res->get_status() && has_no_store( $res ), 'POST /discount returns 409 on stale hash' );
@@ -1277,8 +1306,27 @@ rest_assert(
 	200 === $res->get_status()
 	&& has_no_store( $res )
 	&& 35.0 === (float) ( $data['totals']['discountTotal'] ?? 0 )
+	&& 0.0 === (float) ( $data['totals']['feesTotal'] ?? -1 )
 	&& 330.0 === (float) ( $data['totals']['total'] ?? 0 ),
-	'POST /discount applies 10% discount and reports discountTotal'
+	'POST /discount applies 10% discount and reports discountTotal without polluting feesTotal'
+);
+
+// Verify positive fee lines appear in totals.feesTotal and formattedFeesTotal (not discountTotal).
+$fee_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-sales-desk' ) );
+$fee_ord->add_product( $GLOBALS['test_state']['products'][201], 1 );
+$pos_fee_id                  = $GLOBALS['test_state']['next_item_id']++;
+$fee_ord->items[ $pos_fee_id ] = new WC_Order_Item_Fee( $pos_fee_id, 'fee', 'Service Charge', 1, 25.0, 25.0, null );
+$fee_ord->save();
+$fee_res  = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)', 'GET', array(), array( 'id' => $fee_ord->get_id() ) );
+$fee_data = $fee_res->get_data();
+rest_assert(
+	200 === $fee_res->get_status()
+	&& has_no_store( $fee_res )
+	&& 25.0 === (float) ( $fee_data['totals']['feesTotal'] ?? -1 )
+	&& false !== strpos( (string) ( $fee_data['totals']['formattedFeesTotal'] ?? '' ), '25.00' )
+	&& 0.0 === (float) ( $fee_data['totals']['discountTotal'] ?? -1 )
+	&& 125.0 === (float) ( $fee_data['totals']['total'] ?? 0 ),
+	'GET /orders/{id} exposes positive fee lines in totals.feesTotal and formattedFeesTotal'
 );
 
 // DELETE item: stale hash -> 409, query-param hash fallback -> 200!
@@ -1362,6 +1410,10 @@ $refunded_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 
 $refunded_ord->total_refunded = 10.0;
 $refunded_ord->save();
 
+$txn_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-sales-desk' ) );
+$txn_ord->transaction_id = 'pi_inflight_123';
+$txn_ord->save();
+
 $res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)', 'DELETE', array(), array( 'id' => 10 ) );
 rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'DELETE /orders/{id} rejects non-sales-desk order with 400' );
 
@@ -1376,6 +1428,17 @@ rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'DELETE /orders
 
 $res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)', 'DELETE', array(), array( 'id' => $refunded_ord->get_id() ) );
 rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'DELETE /orders/{id} rejects refunded order with 400' );
+
+$res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)', 'DELETE', array(), array( 'id' => $txn_ord->get_id() ) );
+rest_assert(
+	400 === $res->get_status()
+	&& has_no_store( $res )
+	&& 'ioefw_cannot_discard' === ( $res->get_data()['code'] ?? '' )
+	&& isset( $GLOBALS['test_state']['orders'][ $txn_ord->get_id() ] )
+	&& ! in_array( $txn_ord->get_id(), $GLOBALS['test_state']['trashed_orders'], true )
+	&& ! in_array( $txn_ord->get_id(), $GLOBALS['test_state']['deleted_orders'], true ),
+	'DELETE /orders/{id} rejects pending sales-desk order with non-empty transaction_id and does not delete it'
+);
 
 $res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)', 'DELETE', array(), array( 'id' => $empty_ord->get_id() ) );
 rest_assert(
@@ -1430,6 +1493,9 @@ rest_assert(
 	'GET /products/search caps at 8 and skips variable parent products'
 );
 
+$wild_cust = dispatch( 'alkamy-order-editor/v1/customers/search', 'GET', array(), array( 'term' => '**' ) );
+rest_assert( 200 === $wild_cust->get_status() && has_no_store( $wild_cust ) && array() === ( $wild_cust->get_data()['customers'] ?? null ), 'GET /customers/search returns empty list for wildcard-only term' );
+
 $cust_res  = dispatch( 'alkamy-order-editor/v1/customers/search', 'GET', array(), array( 'term' => 'alpha' ) );
 $cust_rows = $cust_res->get_data()['customers'] ?? array();
 $cust_ids  = array_column( $cust_rows, 'id' );
@@ -1439,10 +1505,11 @@ rest_assert(
 	&& has_no_store( $cust_res )
 	&& 8 === count( $cust_rows )
 	&& ! in_array( 499, $cust_ids, true )
+	&& array( 'ID', 'user_email', 'display_name' ) === ( $GLOBALS['test_state']['last_user_query']['fields'] ?? null )
 	&& false === strpos( $cust_json, 'user_pass' )
 	&& false === strpos( $cust_json, 'hashed-pass' )
 	&& isset( $cust_rows[0]['id'], $cust_rows[0]['name'], $cust_rows[0]['email'], $cust_rows[0]['phone'], $cust_rows[0]['billing']['country'] ),
-	'GET /customers/search caps at 8, skips admins, omits user_pass, and returns minimal billing fields'
+	'GET /customers/search caps at 8, requests minimal fields, skips admins, omits user_pass, and returns minimal billing fields'
 );
 
 // 10. invoicingUrl capability gating.

@@ -76,12 +76,14 @@ export interface OrderDeskLineItem {
 export interface OrderDeskTotals {
 	subtotal: number;
 	discountTotal: number;
+	feesTotal: number;
 	shippingTotal: number;
 	taxTotal: number;
 	total: number;
 	currency: string;
 	formattedSubtotal: string;
 	formattedDiscountTotal: string;
+	formattedFeesTotal: string;
 	formattedShippingTotal: string;
 	formattedTaxTotal: string;
 	formattedTotal: string;

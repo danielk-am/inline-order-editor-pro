@@ -457,6 +457,13 @@ $GLOBALS['test_state']['query_vars'] = array( 'order-pay' => '43' );
 $_GET                                = array( 'key' => 'wc_order_secret_43' );
 test_assert( '' === capture_order_pay_terms(), 'order-pay terms empty when order has no terms.' );
 
+$GLOBALS['test_state']['orders'][44] = new WC_Order( 44, '', 'Secret terms.' );
+$GLOBALS['test_state']['query_vars'] = array( 'order-pay' => '44' );
+$_GET                                = array( 'key' => '' );
+test_assert( '' === capture_order_pay_terms(), 'order-pay terms empty when expected order key is empty.' );
+$_GET                                = array( 'key' => 'wc_order_guess' );
+test_assert( '' === capture_order_pay_terms(), 'order-pay terms empty when expected order key is empty and query key is set.' );
+
 // 8. Invoicing link requires manage_woocommerce capability (runtime-conditional so earlier test sees classes absent).
 if ( ! class_exists( 'Alkamy_Admin', false ) ) {
 	class Alkamy_Admin {}

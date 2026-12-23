@@ -117,17 +117,33 @@ export default function SharePayPanel( {
 
 	const readiness = useMemo( () => canSharePayLink( order ), [ order ] );
 
-	const effectiveCallingCode = useMemo(
-		() =>
-			countryToCallingCode( order.customer.country ) ||
+	const effectiveCallingCode = useMemo( () => {
+		const customerCountry = ( order.customer.country ?? '' )
+			.trim()
+			.toUpperCase();
+		const baseCountry = ( boot.defaultCountry ?? '' ).trim().toUpperCase();
+		const configuredCode = ( boot.blockConfig.defaultCountryCode ?? '' )
+			.replace( /\D+/g, '' );
+		const customerCode = countryToCallingCode( customerCountry );
+		const fallbackCode =
+			configuredCode ||
 			boot.defaultCountryCode ||
-			countryToCallingCode( boot.defaultCountry ),
-		[
-			order.customer.country,
-			boot.defaultCountryCode,
-			boot.defaultCountry,
-		]
-	);
+			countryToCallingCode( baseCountry );
+
+		if ( configuredCode ) {
+			if ( customerCountry && customerCountry !== baseCountry ) {
+				return customerCode || fallbackCode;
+			}
+			return configuredCode;
+		}
+
+		return customerCode || fallbackCode;
+	}, [
+		order.customer.country,
+		boot.defaultCountry,
+		boot.blockConfig.defaultCountryCode,
+		boot.defaultCountryCode,
+	] );
 
 	const phoneDigits = useMemo(
 		() =>
@@ -367,6 +383,12 @@ export default function SharePayPanel( {
 					<div className="alkamy-desk-totals__row alkamy-desk-totals__row--discount">
 						<dt>{ __( 'Discounts', 'inline-order-editor-pro' ) }</dt>
 						<dd>{ `−${ order.totals.formattedDiscountTotal }` }</dd>
+					</div>
+				) }
+				{ order.totals.feesTotal > 0 && (
+					<div className="alkamy-desk-totals__row">
+						<dt>{ __( 'Fees', 'inline-order-editor-pro' ) }</dt>
+						<dd>{ order.totals.formattedFeesTotal }</dd>
 					</div>
 				) }
 				{ ( order.totals.shippingTotal > 0 ||

@@ -35,9 +35,11 @@ export default function Edit( {
 	} );
 
 	const displayHeading =
-		heading.trim() ||
+		( heading ?? '' ).trim() ||
 		__( 'Quick Order & Quote Desk', 'inline-order-editor-pro' );
-	const trimmedCountryCode = defaultCountryCode.trim();
+	const trimmedCountryCode = ( defaultCountryCode ?? '' )
+		.trim()
+		.replace( /^\++/, '' );
 
 	return (
 		<>
@@ -145,7 +147,7 @@ export default function Edit( {
 							</span>
 							{ trimmedCountryCode && (
 								<span className="alkamy-desk-editor-preview__pill">
-									{ `+${ trimmedCountryCode.replace( /^\+/, '' ) }` }
+									{ `+${ trimmedCountryCode }` }
 								</span>
 							) }
 						</div>

@@ -311,11 +311,12 @@ final class IOEFWP_Sales_Desk_Rest {
 			return $order;
 		}
 
-		$is_paid = ( is_callable( array( $order, 'is_paid' ) ) && $order->is_paid() )
+		$is_paid            = ( is_callable( array( $order, 'is_paid' ) ) && $order->is_paid() )
 			|| ( is_callable( array( $order, 'get_date_paid' ) ) && $order->get_date_paid() );
-		$has_refund = (float) $order->get_total_refunded() > 0 || count( (array) $order->get_refunds() ) > 0;
+		$has_refund         = (float) $order->get_total_refunded() > 0 || count( (array) $order->get_refunds() ) > 0;
+		$has_transaction_id = is_callable( array( $order, 'get_transaction_id' ) ) && '' !== (string) $order->get_transaction_id();
 
-		if ( 'pending' !== $order->get_status() || IOEFWP_Sales_Desk::CREATED_VIA !== $order->get_created_via() || $is_paid || $has_refund ) {
+		if ( 'pending' !== $order->get_status() || IOEFWP_Sales_Desk::CREATED_VIA !== $order->get_created_via() || $is_paid || $has_refund || $has_transaction_id ) {
 			return self::error_response(
 				'ioefw_cannot_discard',
 				__( 'Only unpaid Pending payment orders created in the Sales Desk can be discarded.', 'inline-order-editor-pro' ),
@@ -589,6 +590,10 @@ final class IOEFWP_Sales_Desk_Rest {
 		$field   = isset( $data['field'] ) && is_string( $data['field'] ) ? sanitize_key( $data['field'] ) : '';
 		$value   = isset( $data['value'] ) && is_scalar( $data['value'] ) ? sanitize_text_field( (string) $data['value'] ) : '';
 
+		if ( ! function_exists( 'wc_save_order_items' ) && defined( 'WC_ABSPATH' ) && is_readable( WC_ABSPATH . 'includes/admin/wc-admin-functions.php' ) ) {
+			require_once WC_ABSPATH . 'includes/admin/wc-admin-functions.php';
+		}
+
 		$result = IOEFW_Orders::update_item( $order, $item_id, $field, $value, self::tax_args_for_order( $order ) );
 		if ( is_wp_error( $result ) ) {
 			return self::error_response( $result->get_error_code(), $result->get_error_message(), 400 );
@@ -822,6 +827,7 @@ final class IOEFWP_Sales_Desk_Rest {
 	public static function search_customers( $request ) {
 		$raw_term = $request->get_param( 'term' );
 		$term     = is_scalar( $raw_term ) ? sanitize_text_field( (string) $raw_term ) : '';
+		$term     = trim( str_replace( '*', '', $term ) );
 		$length   = function_exists( 'mb_strlen' ) ? mb_strlen( $term ) : strlen( $term );
 
 		if ( $length < 2 ) {
@@ -833,6 +839,7 @@ final class IOEFWP_Sales_Desk_Rest {
 				'search'         => '*' . $term . '*',
 				'search_columns' => array( 'user_login', 'user_email', 'display_name' ),
 				'role__not_in'   => array( 'administrator' ),
+				'fields'         => array( 'ID', 'user_email', 'display_name' ),
 				'number'         => self::SEARCH_LIMIT,
 				'orderby'        => 'display_name',
 				'order'          => 'ASC',
@@ -1000,13 +1007,16 @@ final class IOEFWP_Sales_Desk_Rest {
 			);
 		}
 
-		$subtotal = IOEFWP_Discount::items_subtotal( $order, $inclusive );
-		$discount = (float) $order->get_discount_total() + ( $inclusive ? (float) $order->get_discount_tax() : 0.0 );
+		$subtotal   = IOEFWP_Discount::items_subtotal( $order, $inclusive );
+		$discount   = (float) $order->get_discount_total() + ( $inclusive ? (float) $order->get_discount_tax() : 0.0 );
+		$fees_total = 0.0;
 
 		foreach ( $order->get_items( 'fee' ) as $fee ) {
 			$fee_total = (float) $fee->get_total() + ( $inclusive ? (float) $fee->get_total_tax() : 0.0 );
 			if ( $fee_total < 0 ) {
 				$discount += abs( $fee_total );
+			} elseif ( $fee_total > 0 ) {
+				$fees_total += $fee_total;
 			}
 		}
 
@@ -1046,12 +1056,14 @@ final class IOEFWP_Sales_Desk_Rest {
 			'totals'                => array(
 				'subtotal'               => round( $subtotal, $decimals ),
 				'discountTotal'          => round( $discount, $decimals ),
+				'feesTotal'              => round( $fees_total, $decimals ),
 				'shippingTotal'          => round( $shipping_total, $decimals ),
 				'taxTotal'               => round( $tax_total, $decimals ),
 				'total'                  => round( $total, $decimals ),
 				'currency'               => (string) $order->get_currency(),
 				'formattedSubtotal'      => IOEFW_Orders::plain_price( $subtotal, $order ),
 				'formattedDiscountTotal' => IOEFW_Orders::plain_price( $discount, $order ),
+				'formattedFeesTotal'     => IOEFW_Orders::plain_price( $fees_total, $order ),
 				'formattedShippingTotal' => IOEFW_Orders::plain_price( $shipping_total, $order ),
 				'formattedTaxTotal'      => IOEFW_Orders::plain_price( $tax_total, $order ),
 				'formattedTotal'         => IOEFW_Orders::plain_price( $total, $order ),

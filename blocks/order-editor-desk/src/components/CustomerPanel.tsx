@@ -560,7 +560,6 @@ export default function CustomerPanel( {
 							className="alkamy-desk-input"
 							value={ billing.email }
 							disabled={ disabled || saving }
-							required
 							onChange={ ( e ) =>
 								updateBillingField( 'email', e.target.value )
 							}
