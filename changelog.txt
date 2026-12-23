@@ -1,5 +1,10 @@
 *** Alkamy Order Editor Pro for WooCommerce Changelog ***
 
+2026-12-24 - version 1.8.0
+* New - Move PDF layouts out of the standalone WooCommerce submenu into a native WPDS PDF Layouts tab inside WooCommerce > Order Builder with a DataViews list, sample previews, and sidebar highlight integration.
+* Dev - Deprecate classic Edit Order Invoicing mode toggle and legacy meta-boxes in favour of Open in Order Builder and Documents & PDF links while keeping classic inline item editing and Add custom item intact.
+* Dev - Update Playwright CI smoke checks for classic Edit Order and the WPDS Documents & PDF workspace.
+
 2026-12-23 - version 1.7.0
 * New - Add the WooCommerce > Order Builder WPDS Admin UI workspace (alkamy-order-builder) with DataViews order list, scope filters, search, draft creation, grouped inset-label order editor, terms presets, and WhatsApp/payment-link sharing.
 * New - Upgrade WooCommerce > Invoicing order mode and Order Builder Documents & PDF tab to WPDS backed by alkamy-invoicing/v1 per-order documents REST endpoints with live iframe HTML preview, dirty-number export guard, and PDF preview/download.
