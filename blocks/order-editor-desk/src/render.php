@@ -1,6 +1,6 @@
 <?php
 /**
- * Server-side render and access gate for the Alkamy Order Editor Sales Desk block.
+ * Server-side render and access gate for the Order Builder block.
  *
  * @package Inline_Order_Editor_Pro
  *
@@ -22,7 +22,7 @@ if ( ! is_user_logged_in() ) {
 	$ioefwp_login_url = wp_login_url( is_string( $ioefwp_redirect ) ? $ioefwp_redirect : '' );
 	?>
 	<div <?php echo get_block_wrapper_attributes( array( 'class' => 'alkamy-desk-root alkamy-desk-gate' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Core escapes wrapper attribute names and values. ?>>
-		<p><?php esc_html_e( 'Sign in with a staff account to use the Sales Desk.', 'inline-order-editor-pro' ); ?></p>
+		<p><?php esc_html_e( 'Sign in with a staff account to use the Order Builder.', 'inline-order-editor-pro' ); ?></p>
 		<p><a class="alkamy-desk-btn alkamy-desk-btn--primary" href="<?php echo esc_url( $ioefwp_login_url ); ?>"><?php esc_html_e( 'Sign in', 'inline-order-editor-pro' ); ?></a></p>
 	</div>
 	<?php
@@ -50,5 +50,5 @@ if ( ! class_exists( 'IOEFWP_Sales_Desk' ) ) {
 $ioefwp_boot = IOEFWP_Sales_Desk::boot_payload( $ioefwp_attributes );
 ?>
 <div <?php echo get_block_wrapper_attributes( array( 'class' => 'alkamy-desk-root' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Core escapes wrapper attribute names and values. ?> data-alkamy-desk-boot="<?php echo esc_attr( (string) wp_json_encode( $ioefwp_boot ) ); ?>">
-	<p class="alkamy-desk-loading"><?php esc_html_e( 'Loading Sales Desk…', 'inline-order-editor-pro' ); ?></p>
+	<p class="alkamy-desk-loading"><?php esc_html_e( 'Loading Order Builder…', 'inline-order-editor-pro' ); ?></p>
 </div>

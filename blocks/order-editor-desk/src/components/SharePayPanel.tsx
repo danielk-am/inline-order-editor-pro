@@ -163,7 +163,7 @@ export default function SharePayPanel( {
 	const canDiscard =
 		order.status === 'pending' &&
 		order.editable &&
-		order.createdVia === 'alkamy-sales-desk';
+		order.createdVia === 'alkamy-order-builder';
 
 	async function handleCopy( target: 'pay' | 'whatsapp', value: string ) {
 		if ( ! value ) {
@@ -431,83 +431,110 @@ export default function SharePayPanel( {
 					</div>
 				) }
 
-				<div className="alkamy-desk-field">
-					<label
-						htmlFor={ `${ fieldPrefix }-pay-url` }
-						className="alkamy-desk-label"
-					>
-						{ __( 'Pay Link', 'inline-order-editor-pro' ) }
-					</label>
-					<div className="alkamy-desk-copy-row">
-						<input
-							id={ `${ fieldPrefix }-pay-url` }
-							type="url"
-							className="alkamy-desk-input"
-							value={ readiness.ready ? order.payUrl : '' }
-							placeholder={ __(
-								'Available once ready',
-								'inline-order-editor-pro'
-							) }
-							readOnly
-							disabled={ ! readiness.ready }
-							onFocus={ ( e ) => e.currentTarget.select() }
-						/>
-						<button
-							type="button"
-							className="alkamy-desk-btn alkamy-desk-btn--sm"
-							disabled={ ! readiness.ready || ! order.payUrl }
-							onClick={ () => {
-								void handleCopy( 'pay', order.payUrl );
-							} }
+				<div className="alkamy-desk-field-group">
+					<div className="alkamy-desk-field-row">
+						<div
+							className={ `alkamy-desk-field-cell alkamy-desk-field-cell--with-action${
+								! readiness.ready
+									? ' alkamy-desk-field-cell--disabled'
+									: ''
+							}` }
 						>
-							{ copiedTarget === 'pay'
-								? __( 'Copied', 'inline-order-editor-pro' )
-								: __(
-										'Copy Pay Link',
+							<div className="alkamy-desk-field-cell__body">
+								<label
+									htmlFor={ `${ fieldPrefix }-pay-url` }
+									className="alkamy-desk-field-cell__label"
+								>
+									{ __(
+										'Customer payment link',
 										'inline-order-editor-pro'
-								  ) }
-						</button>
+									) }
+								</label>
+								<input
+									id={ `${ fieldPrefix }-pay-url` }
+									type="url"
+									className="alkamy-desk-field-cell__control"
+									value={
+										readiness.ready ? order.payUrl : ''
+									}
+									placeholder={ __(
+										'Available once ready',
+										'inline-order-editor-pro'
+									) }
+									readOnly
+									disabled={ ! readiness.ready }
+									onFocus={ ( e ) =>
+										e.currentTarget.select()
+									}
+								/>
+							</div>
+							<button
+								type="button"
+								className="alkamy-desk-btn alkamy-desk-btn--sm alkamy-desk-field-cell__btn"
+								disabled={ ! readiness.ready || ! order.payUrl }
+								onClick={ () => {
+									void handleCopy( 'pay', order.payUrl );
+								} }
+							>
+								{ copiedTarget === 'pay'
+									? __( 'Copied', 'inline-order-editor-pro' )
+									: __(
+											'Copy Pay Link',
+											'inline-order-editor-pro'
+									  ) }
+							</button>
+						</div>
 					</div>
 				</div>
 
-				<div className="alkamy-desk-field">
-					<div className="alkamy-desk-label-row">
-						<label
-							htmlFor={ `${ fieldPrefix }-wa-message` }
-							className="alkamy-desk-label"
+				<div className="alkamy-desk-field-group">
+					<div className="alkamy-desk-field-row">
+						<div
+							className={ `alkamy-desk-field-cell${
+								! readiness.ready
+									? ' alkamy-desk-field-cell--disabled'
+									: ''
+							}` }
 						>
-							{ __(
-								'WhatsApp message',
-								'inline-order-editor-pro'
-							) }
-						</label>
-						{ waManuallyEdited && (
-							<button
-								type="button"
-								className="alkamy-desk-link-btn"
-								onClick={ () => {
-									setWaManuallyEdited( false );
-									setWaDraft( autoMessage );
-								} }
-							>
-								{ __(
-									'Reset template',
-									'inline-order-editor-pro'
+							<div className="alkamy-desk-field-cell__label alkamy-desk-field-cell__label--row">
+								<label
+									htmlFor={ `${ fieldPrefix }-wa-message` }
+									className="alkamy-desk-field-cell__label-text"
+								>
+									{ __(
+										'WhatsApp message',
+										'inline-order-editor-pro'
+									) }
+								</label>
+								{ waManuallyEdited && (
+									<button
+										type="button"
+										className="alkamy-desk-link-btn alkamy-desk-field-cell__inline-btn"
+										onClick={ () => {
+											setWaManuallyEdited( false );
+											setWaDraft( autoMessage );
+										} }
+									>
+										{ __(
+											'Reset',
+											'inline-order-editor-pro'
+										) }
+									</button>
 								) }
-							</button>
-						) }
+							</div>
+							<textarea
+								id={ `${ fieldPrefix }-wa-message` }
+								className="alkamy-desk-field-cell__control"
+								rows={ 6 }
+								value={ waDraft }
+								disabled={ ! readiness.ready }
+								onChange={ ( e ) => {
+									setWaManuallyEdited( true );
+									setWaDraft( e.target.value );
+								} }
+							/>
+						</div>
 					</div>
-					<textarea
-						id={ `${ fieldPrefix }-wa-message` }
-						className="alkamy-desk-textarea"
-						rows={ 6 }
-						value={ waDraft }
-						disabled={ ! readiness.ready }
-						onChange={ ( e ) => {
-							setWaManuallyEdited( true );
-							setWaDraft( e.target.value );
-						} }
-					/>
 				</div>
 
 				<div className="alkamy-desk-share-actions">

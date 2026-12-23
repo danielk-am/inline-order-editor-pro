@@ -1,6 +1,6 @@
 <?php
 /**
- * Sales Desk Gutenberg block registration, frontend boot payload, and order-pay terms.
+ * Order Builder Gutenberg block registration, frontend boot payload, and order-pay terms.
  *
  * @package Inline_Order_Editor_Pro
  */
@@ -8,19 +8,19 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Coordinates the alkamy/order-editor-desk block and WooCommerce order-pay terms output.
+ * Coordinates the alkamy/order-builder block and WooCommerce order-pay terms output.
  */
 final class IOEFWP_Sales_Desk {
 
 	/**
 	 * Block name registered from build/blocks/order-editor-desk.
 	 */
-	const BLOCK_NAME = 'alkamy/order-editor-desk';
+	const BLOCK_NAME = 'alkamy/order-builder';
 
 	/**
-	 * Marker stored on WooCommerce orders created from the Sales Desk.
+	 * Marker stored on WooCommerce orders created from the Order Builder.
 	 */
-	const CREATED_VIA = 'alkamy-sales-desk';
+	const CREATED_VIA = 'alkamy-order-builder';
 
 	/**
 	 * Hooks.
@@ -285,7 +285,7 @@ final class IOEFWP_Sales_Desk {
 		$country_code     = substr( (string) preg_replace( '/\D+/', '', $raw_country_code ), 0, 4 );
 
 		return array(
-			'heading'            => '' !== $heading ? $heading : __( 'Quick Order & Quote Desk', 'inline-order-editor-pro' ),
+			'heading'            => '' !== $heading ? $heading : __( 'Order Builder', 'inline-order-editor-pro' ),
 			'whatsappTemplate'   => '' !== $template ? $template : self::default_whatsapp_template(),
 			'defaultCountryCode' => $country_code,
 			'showDiscounts'      => array_key_exists( 'showDiscounts', $attributes ) ? (bool) $attributes['showDiscounts'] : true,

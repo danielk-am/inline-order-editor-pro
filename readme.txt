@@ -106,8 +106,8 @@ Stripe terms: https://stripe.com/legal
 == Changelog ==
 
 = 1.6.0 =
-* Add the staff-only `alkamy/order-editor-desk` Gutenberg block for creating pending orders, editing items, discounts, delivery details, and saved terms, and sharing WhatsApp order summaries and payment links.
-* Add the `alkamy-order-editor/v1` REST API with `edit_shop_orders` capability checks, optimistic order locking, and `Cache-Control: no-store` protection for authenticated Sales Desk pages.
+* Add the staff-only `alkamy/order-builder` Order Builder Gutenberg block for creating pending orders, editing items, discounts, delivery details, and saved terms, and sharing WhatsApp order summaries and payment links.
+* Add the `alkamy-order-editor/v1` REST API with `edit_shop_orders` capability checks, optimistic order locking, and `Cache-Control: no-store` protection for authenticated Order Builder pages.
 * Display saved Order terms on the WooCommerce `order-pay` checkout page above the Pay button.
 
 = 1.5.0 =

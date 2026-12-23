@@ -431,7 +431,7 @@ class WC_Order {
 		'country'    => '',
 	);
 	public $date_created;
-	public function __construct( $id, $status = 'pending', $created_via = 'alkamy-sales-desk' ) {
+	public function __construct( $id, $status = 'pending', $created_via = 'alkamy-order-builder' ) {
 		$this->id           = (int) $id;
 		$this->status       = (string) $status;
 		$this->created_via  = (string) $created_via;
@@ -913,10 +913,10 @@ $res = dispatch( 'alkamy-order-editor/v1/orders', 'GET' );
 rest_assert( 403 === $res->get_status() && has_no_store( $res ), 'GET /orders without edit_shop_orders returns 403 with Cache-Control: no-store' );
 $GLOBALS['test_state']['caps'] = array( 'edit_shop_orders' => true );
 
-// 3. POST /orders creates pending alkamy-sales-desk order with default terms; GET /orders filters properly.
+// 3. POST /orders creates pending alkamy-order-builder order with default terms; GET /orders filters properly.
 $GLOBALS['test_state']['orders'][10] = new WC_Order( 10, 'pending', 'checkout' );
-$GLOBALS['test_state']['orders'][11] = new WC_Order( 11, 'on-hold', 'alkamy-sales-desk' );
-$GLOBALS['test_state']['orders'][12] = new WC_Order( 12, 'completed', 'alkamy-sales-desk' );
+$GLOBALS['test_state']['orders'][11] = new WC_Order( 11, 'on-hold', 'alkamy-order-builder' );
+$GLOBALS['test_state']['orders'][12] = new WC_Order( 12, 'completed', 'alkamy-order-builder' );
 
 $res  = dispatch( 'alkamy-order-editor/v1/orders', 'POST' );
 $data = $res->get_data();
@@ -924,12 +924,12 @@ rest_assert(
 	201 === $res->get_status()
 	&& has_no_store( $res )
 	&& 'pending' === ( $data['status'] ?? '' )
-	&& 'alkamy-sales-desk' === ( $data['createdVia'] ?? '' )
+	&& 'alkamy-order-builder' === ( $data['createdVia'] ?? '' )
 	&& false === ( $data['payable'] ?? true )
 	&& true === ( $data['editable'] ?? false )
 	&& 'Payment due within 7 days.' === ( $data['terms'] ?? '' )
 	&& isset( $data['hash'], $data['customer'], $data['shipping'], $data['shippingSameAsBilling'], $data['items'], $data['totals'], $data['payUrl'], $data['adminEditUrl'], $data['invoicingUrl'] ),
-	'POST /orders creates pending alkamy-sales-desk order with default terms and returns 201 OrderDeskState with no-store'
+	'POST /orders creates pending alkamy-order-builder order with default terms and returns 201 OrderDeskState with no-store'
 );
 $order_id = (int) $data['id'];
 
@@ -943,7 +943,7 @@ rest_assert(
 	&& ! in_array( 10, $list_ids, true )
 	&& ! in_array( 11, $list_ids, true )
 	&& ! in_array( 12, $list_ids, true ),
-	'GET /orders includes only pending alkamy-sales-desk orders and sets Cache-Control: no-store'
+	'GET /orders includes only pending alkamy-order-builder orders and sets Cache-Control: no-store'
 );
 
 // 4. GET /orders/{id} payable flag & edit_shop_order 403.
@@ -1312,7 +1312,7 @@ rest_assert(
 );
 
 // Verify positive fee lines appear in totals.feesTotal and formattedFeesTotal (not discountTotal).
-$fee_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-sales-desk' ) );
+$fee_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-order-builder' ) );
 $fee_ord->add_product( $GLOBALS['test_state']['products'][201], 1 );
 $pos_fee_id                  = $GLOBALS['test_state']['next_item_id']++;
 $fee_ord->items[ $pos_fee_id ] = new WC_Order_Item_Fee( $pos_fee_id, 'fee', 'Service Charge', 1, 25.0, 25.0, null );
@@ -1354,13 +1354,13 @@ $data = $res->get_data();
 rest_assert( 200 === $res->get_status() && has_no_store( $res ) && 'Updated Net 14 terms.' === ( $data['terms'] ?? '' ), 'POST /terms saves order terms' );
 
 // 7. POST /send-invoice guards & success.
-$empty_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-sales-desk' ) );
+$empty_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-order-builder' ) );
 $empty_ord->set_address( array( 'email' => 'buyer@example.test' ), 'billing' );
 $empty_ord->save();
 $res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)/send-invoice', 'POST', array(), array( 'id' => $empty_ord->get_id() ) );
 rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'POST /send-invoice rejects 0-item order with 400' );
 
-$no_email_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-sales-desk' ) );
+$no_email_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-order-builder' ) );
 $no_email_ord->add_product( $GLOBALS['test_state']['products'][201], 1 );
 $no_email_ord->save();
 $res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)/send-invoice', 'POST', array(), array( 'id' => $no_email_ord->get_id() ) );
@@ -1370,7 +1370,7 @@ $res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)/send-invoice', 'POST
 rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'POST /send-invoice rejects non-pending order with 400' );
 
 // Fully-discounted $0.00 pending order does not need payment -> reject 400.
-$zero_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-sales-desk' ) );
+$zero_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-order-builder' ) );
 $zero_ord->set_address( array( 'email' => 'zero@example.test' ), 'billing' );
 $zero_ord->add_product( $GLOBALS['test_state']['products'][201], 1 );
 IOEFWP_Discount::add( $zero_ord, '100%', 'Comp' );
@@ -1379,7 +1379,7 @@ $res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)/send-invoice', 'POST
 rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'POST /send-invoice rejects $0.00 fully-discounted pending order with 400' );
 
 // Paid pending order does not need payment -> reject 400.
-$paid_pending = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-sales-desk' ) );
+$paid_pending = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-order-builder' ) );
 $paid_pending->set_address( array( 'email' => 'paid@example.test' ), 'billing' );
 $paid_pending->add_product( $GLOBALS['test_state']['products'][201], 1 );
 $paid_pending->paid = true;
@@ -1402,20 +1402,20 @@ rest_assert(
 );
 
 // 8. DELETE /orders/{id} scope guards & trashing.
-$paid_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-sales-desk' ) );
+$paid_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-order-builder' ) );
 $paid_ord->paid = true;
 $paid_ord->save();
 
-$refunded_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-sales-desk' ) );
+$refunded_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-order-builder' ) );
 $refunded_ord->total_refunded = 10.0;
 $refunded_ord->save();
 
-$txn_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-sales-desk' ) );
+$txn_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-order-builder' ) );
 $txn_ord->transaction_id = 'pi_inflight_123';
 $txn_ord->save();
 
 $res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)', 'DELETE', array(), array( 'id' => 10 ) );
-rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'DELETE /orders/{id} rejects non-sales-desk order with 400' );
+rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'DELETE /orders/{id} rejects non-order-builder order with 400' );
 
 $res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)', 'DELETE', array(), array( 'id' => 11 ) );
 rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'DELETE /orders/{id} rejects on-hold order with 400' );
@@ -1437,7 +1437,7 @@ rest_assert(
 	&& isset( $GLOBALS['test_state']['orders'][ $txn_ord->get_id() ] )
 	&& ! in_array( $txn_ord->get_id(), $GLOBALS['test_state']['trashed_orders'], true )
 	&& ! in_array( $txn_ord->get_id(), $GLOBALS['test_state']['deleted_orders'], true ),
-	'DELETE /orders/{id} rejects pending sales-desk order with non-empty transaction_id and does not delete it'
+	'DELETE /orders/{id} rejects pending order-builder order with non-empty transaction_id and does not delete it'
 );
 
 $res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)', 'DELETE', array(), array( 'id' => $empty_ord->get_id() ) );
@@ -1447,7 +1447,7 @@ rest_assert(
 	&& true === ( $res->get_data()['deleted'] ?? false )
 	&& in_array( $empty_ord->get_id(), $GLOBALS['test_state']['trashed_orders'], true )
 	&& empty( $GLOBALS['test_state']['deleted_orders'] ),
-	'DELETE /orders/{id} trashes (not force-deletes) unpaid alkamy-sales-desk pending order'
+	'DELETE /orders/{id} trashes (not force-deletes) unpaid alkamy-order-builder pending order'
 );
 
 // 9. GET /products/search & GET /customers/search.

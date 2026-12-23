@@ -1,6 +1,6 @@
 <?php
 /**
- * Namespaced REST endpoints (alkamy-order-editor/v1) for the Staff Sales Desk block.
+ * Namespaced REST endpoints (alkamy-order-editor/v1) for the Order Builder block.
  *
  * Delegates all order editing, tax settlement, discount, and terms persistence to
  * IOEFW_Orders, IOEFWP_Discount, and IOEFW_Terms.
@@ -40,7 +40,7 @@ final class IOEFWP_Sales_Desk_Rest {
 	}
 
 	/**
-	 * Permission callback shared by all Sales Desk routes.
+	 * Permission callback shared by all Order Builder routes.
 	 *
 	 * @return bool
 	 */
@@ -198,7 +198,7 @@ final class IOEFWP_Sales_Desk_Rest {
 	}
 
 	/**
-	 * Lists up to 10 recent pending orders created via the Sales Desk.
+	 * Lists up to 10 recent pending orders created via the Order Builder.
 	 *
 	 * @return WP_REST_Response
 	 */
@@ -254,7 +254,7 @@ final class IOEFWP_Sales_Desk_Rest {
 	}
 
 	/**
-	 * Creates a new pending Sales Desk order prefilled with default terms.
+	 * Creates a new pending Order Builder order prefilled with default terms.
 	 *
 	 * @return WP_REST_Response
 	 */
@@ -300,7 +300,7 @@ final class IOEFWP_Sales_Desk_Rest {
 	}
 
 	/**
-	 * Trashes an unpaid pending order created via the Sales Desk with no payments or refunds.
+	 * Trashes an unpaid pending order created via the Order Builder with no payments or refunds.
 	 *
 	 * @param WP_REST_Request $request REST request.
 	 * @return WP_REST_Response
@@ -319,7 +319,7 @@ final class IOEFWP_Sales_Desk_Rest {
 		if ( 'pending' !== $order->get_status() || IOEFWP_Sales_Desk::CREATED_VIA !== $order->get_created_via() || $is_paid || $has_refund || $has_transaction_id ) {
 			return self::error_response(
 				'ioefw_cannot_discard',
-				__( 'Only unpaid Pending payment orders created in the Sales Desk can be discarded.', 'inline-order-editor-pro' ),
+				__( 'Only unpaid Pending payment orders created in the Order Builder can be discarded.', 'inline-order-editor-pro' ),
 				400
 			);
 		}
@@ -753,7 +753,7 @@ final class IOEFWP_Sales_Desk_Rest {
 		$emails['WC_Email_Customer_Invoice']->trigger( $order->get_id(), $order );
 
 		/* translators: %s: billing email address. */
-		$order->add_order_note( sprintf( __( 'Sent payment link and order details to %s from the Sales Desk.', 'inline-order-editor-pro' ), $billing_email ), false, true );
+		$order->add_order_note( sprintf( __( 'Sent payment link and order details to %s from the Order Builder.', 'inline-order-editor-pro' ), $billing_email ), false, true );
 
 		return self::respond(
 			array(
@@ -934,7 +934,7 @@ final class IOEFWP_Sales_Desk_Rest {
 		} elseif ( 'pending' !== $status ) {
 			$status_label = function_exists( 'wc_get_order_status_name' ) ? wc_get_order_status_name( $status ) : $status;
 			/* translators: %s: order status label. */
-			$locked_reason = sprintf( __( 'This order is currently %s. Only Pending payment orders can be edited or shared from the Sales Desk.', 'inline-order-editor-pro' ), $status_label );
+			$locked_reason = sprintf( __( 'This order is currently %s. Only Pending payment orders can be edited or shared from the Order Builder.', 'inline-order-editor-pro' ), $status_label );
 		} else {
 			$locked_reason = '';
 		}
@@ -1174,7 +1174,7 @@ final class IOEFWP_Sales_Desk_Rest {
 		if ( 'pending' !== $order->get_status() ) {
 			return self::error_response(
 				'ioefw_locked',
-				__( 'Only Pending payment orders can be edited in the Sales Desk.', 'inline-order-editor-pro' ),
+				__( 'Only Pending payment orders can be edited in the Order Builder.', 'inline-order-editor-pro' ),
 				400,
 				array( 'order' => self::serialize_order( $order ) )
 			);

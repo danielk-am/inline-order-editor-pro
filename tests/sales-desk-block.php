@@ -116,7 +116,7 @@ function wp_login_url( $redirect = '' ) {
 	return 'https://example.test/wp-login.php?redirect_to=' . rawurlencode( $redirect );
 }
 function get_block_wrapper_attributes( $extra = array() ) {
-	$class = 'wp-block-alkamy-order-editor-desk' . ( isset( $extra['class'] ) ? ' ' . $extra['class'] : '' );
+	$class = 'wp-block-alkamy-order-builder alignwide' . ( isset( $extra['class'] ) ? ' ' . $extra['class'] : '' );
 	return 'class="' . esc_attr( $class ) . '"';
 }
 function rest_url( $path = '' ) {
@@ -262,14 +262,17 @@ require_once $class_file;
 $meta = json_decode( (string) file_get_contents( $block_json ), true );
 test_assert( is_array( $meta ), 'block.json decodes as valid JSON.' );
 test_assert( 3 === ( $meta['apiVersion'] ?? null ), 'block.json apiVersion is 3.' );
-test_assert( 'alkamy/order-editor-desk' === ( $meta['name'] ?? null ), 'block.json name is alkamy/order-editor-desk.' );
+test_assert( 'alkamy/order-builder' === ( $meta['name'] ?? null ), 'block.json name is alkamy/order-builder.' );
+test_assert( 'Order Builder' === ( $meta['title'] ?? null ), 'block.json title is Order Builder.' );
 test_assert( 'file:./render.php' === ( $meta['render'] ?? null ), 'block.json render is file:./render.php.' );
 test_assert( 'file:./view.js' === ( $meta['viewScript'] ?? null ), 'block.json viewScript is file:./view.js.' );
 test_assert( 'file:./index.js' === ( $meta['editorScript'] ?? null ), 'block.json editorScript is file:./index.js.' );
 test_assert( 'file:./index.css' === ( $meta['editorStyle'] ?? null ), 'block.json editorStyle is file:./index.css.' );
 test_assert( 'file:./style-index.css' === ( $meta['style'] ?? null ), 'block.json style is file:./style-index.css.' );
-$expected_attrs = array( 'heading', 'whatsappTemplate', 'defaultCountryCode', 'showDiscounts', 'showTerms', 'showDelivery' );
-test_assert( count( array_diff( $expected_attrs, array_keys( $meta['attributes'] ?? array() ) ) ) === 0, 'block.json defines all 6 required attributes.' );
+$expected_attrs = array( 'align', 'heading', 'whatsappTemplate', 'defaultCountryCode', 'showDiscounts', 'showTerms', 'showDelivery' );
+test_assert( count( array_diff( $expected_attrs, array_keys( $meta['attributes'] ?? array() ) ) ) === 0, 'block.json defines all 7 required attributes.' );
+test_assert( 'wide' === ( $meta['attributes']['align']['default'] ?? null ), 'block.json align defaults to wide.' );
+test_assert( 'Order Builder' === ( $meta['attributes']['heading']['default'] ?? null ), 'block.json heading defaults to Order Builder.' );
 
 // 2. Verify hooks and calling codes.
 IOEFWP_Sales_Desk::init();
@@ -390,7 +393,7 @@ $GLOBALS['test_state']['is_json'] = false;
 $GLOBALS['test_state']['is_admin']       = false;
 $GLOBALS['test_state']['is_json']        = false;
 $GLOBALS['test_state']['is_singular']    = true;
-$GLOBALS['test_state']['has_block_name'] = 'alkamy/order-editor-desk';
+$GLOBALS['test_state']['has_block_name'] = 'alkamy/order-builder';
 $GLOBALS['test_state']['nocache_calls']  = 0;
 IOEFWP_Sales_Desk::maybe_send_nocache_headers();
 test_assert( 1 === $GLOBALS['test_state']['nocache_calls'], 'maybe_send_nocache_headers sends headers on singular page with block.' );
@@ -406,7 +409,7 @@ $GLOBALS['test_state']['nocache_calls']  = 0;
 IOEFWP_Sales_Desk::maybe_send_nocache_headers();
 test_assert( 0 === $GLOBALS['test_state']['nocache_calls'], 'maybe_send_nocache_headers skips pages without block.' );
 
-$GLOBALS['test_state']['has_block_name'] = 'alkamy/order-editor-desk';
+$GLOBALS['test_state']['has_block_name'] = 'alkamy/order-builder';
 $GLOBALS['test_state']['is_admin']       = true;
 $GLOBALS['test_state']['nocache_calls']  = 0;
 IOEFWP_Sales_Desk::maybe_send_nocache_headers();

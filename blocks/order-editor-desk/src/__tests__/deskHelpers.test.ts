@@ -16,7 +16,7 @@ function makeOrder( overrides: Partial< OrderDeskState > = {} ): OrderDeskState 
 		payable: true,
 		editable: true,
 		lockedReason: '',
-		createdVia: 'alkamy-sales-desk',
+		createdVia: 'alkamy-order-builder',
 		hash: 'abc123',
 		customer: {
 			customerId: 0,

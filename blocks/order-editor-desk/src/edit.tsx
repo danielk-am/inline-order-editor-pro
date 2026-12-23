@@ -13,7 +13,7 @@ export type SalesDeskBlockAttributes = SalesDeskBlockConfig &
 	Record< string, unknown >;
 
 /**
- * Block Editor component for the staff-only Order Editor Sales Desk.
+ * Block Editor component for the staff-only Order Builder.
  *
  * @param props Block edit props.
  */
@@ -36,7 +36,7 @@ export default function Edit( {
 
 	const displayHeading =
 		( heading ?? '' ).trim() ||
-		__( 'Quick Order & Quote Desk', 'inline-order-editor-pro' );
+		__( 'Order Builder', 'inline-order-editor-pro' );
 	const trimmedCountryCode = ( defaultCountryCode ?? '' )
 		.trim()
 		.replace( /^\++/, '' );
@@ -45,7 +45,7 @@ export default function Edit( {
 		<>
 			<InspectorControls>
 				<PanelBody
-					title={ __( 'Sales Desk settings', 'inline-order-editor-pro' ) }
+					title={ __( 'Order Builder settings', 'inline-order-editor-pro' ) }
 					initialOpen
 				>
 					<TextControl
@@ -126,7 +126,7 @@ export default function Edit( {
 						</h3>
 						<span className="alkamy-desk-editor-preview__subtitle">
 							{ __(
-								'Order Editor Sales Desk',
+								'Order Builder',
 								'inline-order-editor-pro'
 							) }
 						</span>

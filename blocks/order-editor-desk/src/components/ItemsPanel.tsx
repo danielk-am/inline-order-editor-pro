@@ -558,38 +558,111 @@ export default function ItemsPanel( {
 			</div>
 
 			<div className="alkamy-desk-search" ref={ searchBoxRef }>
-				<label
-					htmlFor={ `${ fieldPrefix }-product-search` }
-					className="alkamy-desk-label"
-				>
-					{ __(
-						'Add catalogue product or variation',
-						'inline-order-editor-pro'
-					) }
-				</label>
-				<input
-					id={ `${ fieldPrefix }-product-search` }
-					type="search"
-					className="alkamy-desk-input"
-					value={ productTerm }
-					disabled={ disabled || busy }
-					placeholder={ __(
-						'Search by product name or SKU…',
-						'inline-order-editor-pro'
-					) }
-					onChange={ ( e ) => setProductTerm( e.target.value ) }
-					onFocus={ () => {
-						if ( productResults.length > 0 ) {
-							setProductSearchOpen( true );
-						}
-					} }
-					onKeyDown={ ( e ) => {
-						if ( e.key === 'Escape' ) {
-							setProductSearchOpen( false );
-						}
-					} }
-					autoComplete="off"
-				/>
+				<div className="alkamy-desk-search__anchor">
+					<div className="alkamy-desk-field-group">
+						<div className="alkamy-desk-field-row">
+							<div
+								className={ `alkamy-desk-field-cell${
+									disabled || busy
+										? ' alkamy-desk-field-cell--disabled'
+										: ''
+								}` }
+							>
+								<label
+									htmlFor={ `${ fieldPrefix }-product-search` }
+									className="alkamy-desk-field-cell__label"
+								>
+									{ __(
+										'Add catalogue product or variation',
+										'inline-order-editor-pro'
+									) }
+								</label>
+								<input
+									id={ `${ fieldPrefix }-product-search` }
+									type="search"
+									className="alkamy-desk-field-cell__control"
+									value={ productTerm }
+									disabled={ disabled || busy }
+									placeholder={ __(
+										'Search by product name or SKU…',
+										'inline-order-editor-pro'
+									) }
+									onChange={ ( e ) =>
+										setProductTerm( e.target.value )
+									}
+									onFocus={ () => {
+										if ( productResults.length > 0 ) {
+											setProductSearchOpen( true );
+										}
+									} }
+									onKeyDown={ ( e ) => {
+										if ( e.key === 'Escape' ) {
+											setProductSearchOpen( false );
+										}
+									} }
+									autoComplete="off"
+								/>
+							</div>
+						</div>
+					</div>
+					{ productSearchOpen &&
+						! searchingProducts &&
+						productTerm.trim().length >= 2 && (
+							<ul
+								className="alkamy-desk-dropdown"
+								aria-label={ __(
+									'Matching products',
+									'inline-order-editor-pro'
+								) }
+							>
+								{ productResults.length === 0 ? (
+									<li className="alkamy-desk-dropdown__empty">
+										{ __(
+											'No matching products found.',
+											'inline-order-editor-pro'
+										) }
+									</li>
+								) : (
+									productResults.map( ( hit ) => (
+										<li
+											key={ hit.id }
+											className="alkamy-desk-dropdown__item alkamy-desk-dropdown__item--row"
+										>
+											<div className="alkamy-desk-dropdown__info">
+												<span className="alkamy-desk-dropdown__primary">
+													{ hit.name }
+												</span>
+												<span className="alkamy-desk-dropdown__meta">
+													{ [
+														hit.sku
+															? `SKU: ${ hit.sku }`
+															: '',
+														hit.price,
+														hit.stock,
+													]
+														.filter( Boolean )
+														.join( ' · ' ) }
+												</span>
+											</div>
+											<button
+												type="button"
+												className="alkamy-desk-btn alkamy-desk-btn--primary alkamy-desk-btn--sm"
+												disabled={ disabled || busy }
+												onClick={ () => {
+													void handleAddProduct( hit );
+												} }
+											>
+												{ __(
+													'Add',
+													'inline-order-editor-pro'
+												) }
+											</button>
+										</li>
+									) )
+								) }
+							</ul>
+						) }
+				</div>
 				{ searchingProducts && (
 					<p className="alkamy-desk-hint">
 						{ __( 'Searching products…', 'inline-order-editor-pro' ) }
@@ -600,63 +673,6 @@ export default function ItemsPanel( {
 						{ productSearchError }
 					</p>
 				) }
-				{ productSearchOpen &&
-					! searchingProducts &&
-					productTerm.trim().length >= 2 && (
-						<ul
-							className="alkamy-desk-dropdown"
-							aria-label={ __(
-								'Matching products',
-								'inline-order-editor-pro'
-							) }
-						>
-							{ productResults.length === 0 ? (
-								<li className="alkamy-desk-dropdown__empty">
-									{ __(
-										'No matching products found.',
-										'inline-order-editor-pro'
-									) }
-								</li>
-							) : (
-								productResults.map( ( hit ) => (
-									<li
-										key={ hit.id }
-										className="alkamy-desk-dropdown__item alkamy-desk-dropdown__item--row"
-									>
-										<div className="alkamy-desk-dropdown__info">
-											<span className="alkamy-desk-dropdown__primary">
-												{ hit.name }
-											</span>
-											<span className="alkamy-desk-dropdown__meta">
-												{ [
-													hit.sku
-														? `SKU: ${ hit.sku }`
-														: '',
-													hit.price,
-													hit.stock,
-												]
-													.filter( Boolean )
-													.join( ' · ' ) }
-											</span>
-										</div>
-										<button
-											type="button"
-											className="alkamy-desk-btn alkamy-desk-btn--primary alkamy-desk-btn--sm"
-											disabled={ disabled || busy }
-											onClick={ () => {
-												void handleAddProduct( hit );
-											} }
-										>
-											{ __(
-												'Add',
-												'inline-order-editor-pro'
-											) }
-										</button>
-									</li>
-								) )
-							) }
-						</ul>
-					) }
 			</div>
 
 			{ activeForm === 'custom' && (
@@ -667,126 +683,172 @@ export default function ItemsPanel( {
 					<h4 className="alkamy-desk-subform__title">
 						{ __( 'Add custom item', 'inline-order-editor-pro' ) }
 					</h4>
-					<div className="alkamy-desk-grid-2">
-						<div className="alkamy-desk-field alkamy-desk-field--full">
-							<label
-								htmlFor={ `${ fieldPrefix }-custom-name` }
-								className="alkamy-desk-label"
+					<div className="alkamy-desk-field-group">
+						<div className="alkamy-desk-field-row">
+							<div
+								className={ `alkamy-desk-field-cell${
+									disabled || busy
+										? ' alkamy-desk-field-cell--disabled'
+										: ''
+								}` }
 							>
-								{ __( 'Item name', 'inline-order-editor-pro' ) }
-							</label>
-							<input
-								id={ `${ fieldPrefix }-custom-name` }
-								type="text"
-								className="alkamy-desk-input"
-								value={ customName }
-								disabled={ disabled || busy }
-								required
-								onChange={ ( e ) =>
-									setCustomName( e.target.value )
-								}
-							/>
-						</div>
-						<div className="alkamy-desk-field">
-							<label
-								htmlFor={ `${ fieldPrefix }-custom-qty` }
-								className="alkamy-desk-label"
-							>
-								{ __( 'Quantity', 'inline-order-editor-pro' ) }
-							</label>
-							<input
-								id={ `${ fieldPrefix }-custom-qty` }
-								type="text"
-								inputMode="decimal"
-								className="alkamy-desk-input"
-								value={ customQty }
-								disabled={ disabled || busy }
-								required
-								onChange={ ( e ) =>
-									setCustomQty( e.target.value )
-								}
-							/>
-						</div>
-						<div className="alkamy-desk-field">
-							<label
-								htmlFor={ `${ fieldPrefix }-custom-price` }
-								className="alkamy-desk-label"
-							>
-								{ sprintf(
-									/* translators: %s: currency symbol. */
-									__(
-										'Unit price (%s)',
-										'inline-order-editor-pro'
-									),
-									boot.currency.symbol
-								) }
-							</label>
-							<input
-								id={ `${ fieldPrefix }-custom-price` }
-								type="text"
-								inputMode="decimal"
-								className="alkamy-desk-input"
-								value={ customPrice }
-								disabled={ disabled || busy }
-								placeholder="0.00"
-								required
-								onChange={ ( e ) =>
-									setCustomPrice( e.target.value )
-								}
-							/>
-						</div>
-						<div className="alkamy-desk-field alkamy-desk-field--full">
-							<label
-								htmlFor={ `${ fieldPrefix }-custom-note` }
-								className="alkamy-desk-label"
-							>
-								{ __(
-									'Note (optional)',
-									'inline-order-editor-pro'
-								) }
-							</label>
-							<input
-								id={ `${ fieldPrefix }-custom-note` }
-								type="text"
-								className="alkamy-desk-input"
-								value={ customNote }
-								disabled={ disabled || busy }
-								onChange={ ( e ) =>
-									setCustomNote( e.target.value )
-								}
-							/>
-						</div>
-						{ boot.taxClasses.length > 0 && (
-							<div className="alkamy-desk-field alkamy-desk-field--full">
 								<label
-									htmlFor={ `${ fieldPrefix }-custom-tax` }
-									className="alkamy-desk-label"
+									htmlFor={ `${ fieldPrefix }-custom-name` }
+									className="alkamy-desk-field-cell__label"
+								>
+									{ __( 'Item name', 'inline-order-editor-pro' ) }
+								</label>
+								<input
+									id={ `${ fieldPrefix }-custom-name` }
+									type="text"
+									className="alkamy-desk-field-cell__control"
+									value={ customName }
+									disabled={ disabled || busy }
+									required
+									onChange={ ( e ) =>
+										setCustomName( e.target.value )
+									}
+								/>
+							</div>
+						</div>
+
+						<div
+							className={ `alkamy-desk-field-row ${
+								boot.taxClasses.length > 0
+									? 'alkamy-desk-field-row--cols-3'
+									: 'alkamy-desk-field-row--cols-2'
+							}` }
+						>
+							<div
+								className={ `alkamy-desk-field-cell${
+									disabled || busy
+										? ' alkamy-desk-field-cell--disabled'
+										: ''
+								}` }
+							>
+								<label
+									htmlFor={ `${ fieldPrefix }-custom-qty` }
+									className="alkamy-desk-field-cell__label"
+								>
+									{ __( 'Qty', 'inline-order-editor-pro' ) }
+								</label>
+								<input
+									id={ `${ fieldPrefix }-custom-qty` }
+									type="text"
+									inputMode="decimal"
+									className="alkamy-desk-field-cell__control"
+									value={ customQty }
+									disabled={ disabled || busy }
+									required
+									onChange={ ( e ) =>
+										setCustomQty( e.target.value )
+									}
+								/>
+							</div>
+
+							<div
+								className={ `alkamy-desk-field-cell${
+									disabled || busy
+										? ' alkamy-desk-field-cell--disabled'
+										: ''
+								}` }
+							>
+								<label
+									htmlFor={ `${ fieldPrefix }-custom-price` }
+									className="alkamy-desk-field-cell__label"
+								>
+									{ sprintf(
+										/* translators: %s: currency symbol. */
+										__(
+											'Price (%s)',
+											'inline-order-editor-pro'
+										),
+										boot.currency.symbol
+									) }
+								</label>
+								<input
+									id={ `${ fieldPrefix }-custom-price` }
+									type="text"
+									inputMode="decimal"
+									className="alkamy-desk-field-cell__control"
+									value={ customPrice }
+									disabled={ disabled || busy }
+									placeholder="0.00"
+									required
+									onChange={ ( e ) =>
+										setCustomPrice( e.target.value )
+									}
+								/>
+							</div>
+
+							{ boot.taxClasses.length > 0 && (
+								<div
+									className={ `alkamy-desk-field-cell${
+										disabled || busy
+											? ' alkamy-desk-field-cell--disabled'
+											: ''
+									}` }
+								>
+									<label
+										htmlFor={ `${ fieldPrefix }-custom-tax` }
+										className="alkamy-desk-field-cell__label"
+									>
+										{ __(
+											'Tax class',
+											'inline-order-editor-pro'
+										) }
+									</label>
+									<select
+										id={ `${ fieldPrefix }-custom-tax` }
+										className="alkamy-desk-field-cell__control"
+										value={ customTaxClass }
+										disabled={ disabled || busy }
+										onChange={ ( e ) =>
+											setCustomTaxClass( e.target.value )
+										}
+									>
+										{ boot.taxClasses.map( ( tc ) => (
+											<option
+												key={ tc.slug || 'standard' }
+												value={ tc.slug }
+											>
+												{ tc.label }
+											</option>
+										) ) }
+									</select>
+								</div>
+							) }
+						</div>
+
+						<div className="alkamy-desk-field-row">
+							<div
+								className={ `alkamy-desk-field-cell${
+									disabled || busy
+										? ' alkamy-desk-field-cell--disabled'
+										: ''
+								}` }
+							>
+								<label
+									htmlFor={ `${ fieldPrefix }-custom-note` }
+									className="alkamy-desk-field-cell__label"
 								>
 									{ __(
-										'Tax class',
+										'Note (optional)',
 										'inline-order-editor-pro'
 									) }
 								</label>
-								<select
-									id={ `${ fieldPrefix }-custom-tax` }
-									className="alkamy-desk-select"
-									value={ customTaxClass }
+								<input
+									id={ `${ fieldPrefix }-custom-note` }
+									type="text"
+									className="alkamy-desk-field-cell__control"
+									value={ customNote }
 									disabled={ disabled || busy }
 									onChange={ ( e ) =>
-										setCustomTaxClass( e.target.value )
+										setCustomNote( e.target.value )
 									}
-								>
-									{ boot.taxClasses.map( ( tc ) => (
-										<option
-											key={ tc.slug || 'standard' }
-											value={ tc.slug }
-										>
-											{ tc.label }
-										</option>
-									) ) }
-								</select>
+								/>
 							</div>
-						) }
+						</div>
 					</div>
 					<div className="alkamy-desk-subform__actions">
 						<button
@@ -818,53 +880,71 @@ export default function ItemsPanel( {
 							'inline-order-editor-pro'
 						) }
 					</h4>
-					<div className="alkamy-desk-grid-2">
-						<div className="alkamy-desk-field">
-							<label
-								htmlFor={ `${ fieldPrefix }-del-name` }
-								className="alkamy-desk-label"
+					<div className="alkamy-desk-field-group">
+						<div className="alkamy-desk-field-row alkamy-desk-field-row--cols-2">
+							<div
+								className={ `alkamy-desk-field-cell${
+									disabled || busy
+										? ' alkamy-desk-field-cell--disabled'
+										: ''
+								}` }
 							>
-								{ __( 'Label', 'inline-order-editor-pro' ) }
-							</label>
-							<input
-								id={ `${ fieldPrefix }-del-name` }
-								type="text"
-								className="alkamy-desk-input"
-								value={ deliveryName }
-								disabled={ disabled || busy }
-								required
-								onChange={ ( e ) =>
-									setDeliveryName( e.target.value )
-								}
-							/>
-						</div>
-						<div className="alkamy-desk-field">
-							<label
-								htmlFor={ `${ fieldPrefix }-del-amount` }
-								className="alkamy-desk-label"
-							>
-								{ sprintf(
-									/* translators: %s: currency symbol. */
-									__(
-										'Amount (%s)',
+								<label
+									htmlFor={ `${ fieldPrefix }-del-name` }
+									className="alkamy-desk-field-cell__label"
+								>
+									{ __(
+										'Delivery label',
 										'inline-order-editor-pro'
-									),
-									boot.currency.symbol
-								) }
-							</label>
-							<input
-								id={ `${ fieldPrefix }-del-amount` }
-								type="text"
-								inputMode="decimal"
-								className="alkamy-desk-input"
-								value={ deliveryAmount }
-								disabled={ disabled || busy }
-								placeholder="0.00"
-								required
-								onChange={ ( e ) =>
-									setDeliveryAmount( e.target.value )
-								}
-							/>
+									) }
+								</label>
+								<input
+									id={ `${ fieldPrefix }-del-name` }
+									type="text"
+									className="alkamy-desk-field-cell__control"
+									value={ deliveryName }
+									disabled={ disabled || busy }
+									required
+									onChange={ ( e ) =>
+										setDeliveryName( e.target.value )
+									}
+								/>
+							</div>
+
+							<div
+								className={ `alkamy-desk-field-cell${
+									disabled || busy
+										? ' alkamy-desk-field-cell--disabled'
+										: ''
+								}` }
+							>
+								<label
+									htmlFor={ `${ fieldPrefix }-del-amount` }
+									className="alkamy-desk-field-cell__label"
+								>
+									{ sprintf(
+										/* translators: %s: currency symbol. */
+										__(
+											'Amount (%s)',
+											'inline-order-editor-pro'
+										),
+										boot.currency.symbol
+									) }
+								</label>
+								<input
+									id={ `${ fieldPrefix }-del-amount` }
+									type="text"
+									inputMode="decimal"
+									className="alkamy-desk-field-cell__control"
+									value={ deliveryAmount }
+									disabled={ disabled || busy }
+									placeholder="0.00"
+									required
+									onChange={ ( e ) =>
+										setDeliveryAmount( e.target.value )
+									}
+								/>
+							</div>
 						</div>
 					</div>
 					<div className="alkamy-desk-subform__actions">
@@ -1028,63 +1108,80 @@ export default function ItemsPanel( {
 					<h4 className="alkamy-desk-subform__title">
 						{ __( 'Discount', 'inline-order-editor-pro' ) }
 					</h4>
-					<div className="alkamy-desk-inline-row">
-						<div className="alkamy-desk-field">
-							<label
-								htmlFor={ `${ fieldPrefix }-disc-amount` }
-								className="alkamy-desk-label"
+					<div className="alkamy-desk-field-group">
+						<div className="alkamy-desk-field-row alkamy-desk-field-row--with-action">
+							<div
+								className={ `alkamy-desk-field-cell${
+									disabled || busy
+										? ' alkamy-desk-field-cell--disabled'
+										: ''
+								}` }
 							>
-								{ __(
-									'Amount (e.g. 10 or 10%)',
-									'inline-order-editor-pro'
-								) }
-							</label>
-							<input
-								id={ `${ fieldPrefix }-disc-amount` }
-								type="text"
-								className="alkamy-desk-input"
-								value={ discountAmount }
-								disabled={ disabled || busy }
-								placeholder="10%"
-								onChange={ ( e ) =>
-									setDiscountAmount( e.target.value )
-								}
-							/>
-						</div>
-						<div className="alkamy-desk-field">
-							<label
-								htmlFor={ `${ fieldPrefix }-disc-label` }
-								className="alkamy-desk-label"
+								<label
+									htmlFor={ `${ fieldPrefix }-disc-amount` }
+									className="alkamy-desk-field-cell__label"
+								>
+									{ __(
+										'Discount amount (10 or 10%)',
+										'inline-order-editor-pro'
+									) }
+								</label>
+								<input
+									id={ `${ fieldPrefix }-disc-amount` }
+									type="text"
+									className="alkamy-desk-field-cell__control"
+									value={ discountAmount }
+									disabled={ disabled || busy }
+									placeholder="10%"
+									onChange={ ( e ) =>
+										setDiscountAmount( e.target.value )
+									}
+								/>
+							</div>
+
+							<div
+								className={ `alkamy-desk-field-cell${
+									disabled || busy
+										? ' alkamy-desk-field-cell--disabled'
+										: ''
+								}` }
 							>
-								{ __(
-									'Label (optional)',
-									'inline-order-editor-pro'
-								) }
-							</label>
-							<input
-								id={ `${ fieldPrefix }-disc-label` }
-								type="text"
-								className="alkamy-desk-input"
-								value={ discountLabel }
-								disabled={ disabled || busy }
-								placeholder={ __(
-									'Loyalty discount',
-									'inline-order-editor-pro'
-								) }
-								onChange={ ( e ) =>
-									setDiscountLabel( e.target.value )
-								}
-							/>
+								<label
+									htmlFor={ `${ fieldPrefix }-disc-label` }
+									className="alkamy-desk-field-cell__label"
+								>
+									{ __( 'Label', 'inline-order-editor-pro' ) }
+								</label>
+								<input
+									id={ `${ fieldPrefix }-disc-label` }
+									type="text"
+									className="alkamy-desk-field-cell__control"
+									value={ discountLabel }
+									disabled={ disabled || busy }
+									placeholder={ __(
+										'Loyalty discount',
+										'inline-order-editor-pro'
+									) }
+									onChange={ ( e ) =>
+										setDiscountLabel( e.target.value )
+									}
+								/>
+							</div>
+
+							<div className="alkamy-desk-field-action">
+								<button
+									type="submit"
+									className="alkamy-desk-btn alkamy-desk-btn--sm"
+									disabled={
+										disabled ||
+										busy ||
+										! discountAmount.trim()
+									}
+								>
+									{ __( 'Apply', 'inline-order-editor-pro' ) }
+								</button>
+							</div>
 						</div>
-						<button
-							type="submit"
-							className="alkamy-desk-btn alkamy-desk-btn--sm"
-							disabled={
-								disabled || busy || ! discountAmount.trim()
-							}
-						>
-							{ __( 'Add discount', 'inline-order-editor-pro' ) }
-						</button>
 					</div>
 				</form>
 			) }
@@ -1108,72 +1205,97 @@ export default function ItemsPanel( {
 						) }
 					</div>
 
-					{ termsPresets.length > 0 && (
-						<div className="alkamy-desk-field">
-							<label
-								htmlFor={ `${ fieldPrefix }-terms-preset` }
-								className="alkamy-desk-label"
+					<div className="alkamy-desk-field-group">
+						{ termsPresets.length > 0 && (
+							<div className="alkamy-desk-field-row">
+								<div
+									className={ `alkamy-desk-field-cell${
+										disabled || savingTerms
+											? ' alkamy-desk-field-cell--disabled'
+											: ''
+									}` }
+								>
+									<label
+										htmlFor={ `${ fieldPrefix }-terms-preset` }
+										className="alkamy-desk-field-cell__label"
+									>
+										{ __(
+											'Saved terms preset',
+											'inline-order-editor-pro'
+										) }
+									</label>
+									<select
+										id={ `${ fieldPrefix }-terms-preset` }
+										className="alkamy-desk-field-cell__control"
+										defaultValue=""
+										disabled={ disabled || savingTerms }
+										onChange={ ( e ) => {
+											const idx = Number(
+												e.target.value
+											);
+											if (
+												e.target.value !== '' &&
+												termsPresets[ idx ]
+											) {
+												setTermsDraft(
+													termsPresets[ idx ].text
+												);
+												setTermsDirty( true );
+												e.target.value = '';
+											}
+										} }
+									>
+										<option value="">
+											{ __(
+												'Choose a saved preset…',
+												'inline-order-editor-pro'
+											) }
+										</option>
+										{ termsPresets.map(
+											( preset, idx ) => (
+												<option
+													key={ `${ idx }-${ preset.label }` }
+													value={ idx }
+												>
+													{ preset.label }
+												</option>
+											)
+										) }
+									</select>
+								</div>
+							</div>
+						) }
+
+						<div className="alkamy-desk-field-row">
+							<div
+								className={ `alkamy-desk-field-cell${
+									disabled || savingTerms
+										? ' alkamy-desk-field-cell--disabled'
+										: ''
+								}` }
 							>
-								{ __(
-									'Saved terms',
-									'inline-order-editor-pro'
-								) }
-							</label>
-							<select
-								id={ `${ fieldPrefix }-terms-preset` }
-								className="alkamy-desk-select"
-								defaultValue=""
-								disabled={ disabled || savingTerms }
-								onChange={ ( e ) => {
-									const idx = Number( e.target.value );
-									if (
-										e.target.value !== '' &&
-										termsPresets[ idx ]
-									) {
-										setTermsDraft(
-											termsPresets[ idx ].text
-										);
-										setTermsDirty( true );
-										e.target.value = '';
-									}
-								} }
-							>
-								<option value="">
+								<label
+									htmlFor={ `${ fieldPrefix }-terms-text` }
+									className="alkamy-desk-field-cell__label"
+								>
 									{ __(
-										'Choose a saved preset…',
+										'Order terms',
 										'inline-order-editor-pro'
 									) }
-								</option>
-								{ termsPresets.map( ( preset, idx ) => (
-									<option
-										key={ `${ idx }-${ preset.label }` }
-										value={ idx }
-									>
-										{ preset.label }
-									</option>
-								) ) }
-							</select>
+								</label>
+								<textarea
+									id={ `${ fieldPrefix }-terms-text` }
+									className="alkamy-desk-field-cell__control"
+									rows={ 4 }
+									value={ termsDraft }
+									disabled={ disabled || savingTerms }
+									onChange={ ( e ) => {
+										setTermsDraft( e.target.value );
+										setTermsDirty( true );
+									} }
+								/>
+							</div>
 						</div>
-					) }
-
-					<div className="alkamy-desk-field">
-						<label
-							htmlFor={ `${ fieldPrefix }-terms-text` }
-							className="alkamy-desk-sr-only"
-						>
-							{ __( 'Order terms', 'inline-order-editor-pro' ) }
-						</label>
-						<textarea
-							id={ `${ fieldPrefix }-terms-text` }
-							className="alkamy-desk-textarea"
-							rows={ 4 }
-							value={ termsDraft }
-							disabled={ disabled || savingTerms }
-							onChange={ ( e ) => {
-								setTermsDraft( e.target.value );
-								setTermsDirty( true );
-							} }
-						/>
 					</div>
 
 					<div className="alkamy-desk-form__actions">

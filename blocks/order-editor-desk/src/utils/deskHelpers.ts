@@ -119,7 +119,7 @@ export function normaliseWhatsAppPhone(
 }
 
 /**
- * Interpolates a WhatsApp message template against the current Sales Desk order state.
+ * Interpolates a WhatsApp message template against the current Order Builder order state.
  *
  * @param template Message template with {customer_name}, {order_number}, {items}, {total}, and {pay_url}.
  * @param order    Current order state.

@@ -1,12 +1,12 @@
 {
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
-	"name": "alkamy/order-editor-desk",
+	"name": "alkamy/order-builder",
 	"version": "1.6.0",
-	"title": "Order Editor Sales Desk",
+	"title": "Order Builder",
 	"category": "woocommerce",
 	"icon": "cart",
-	"description": "Staff-only frontend workspace to create pending orders and share WhatsApp summaries and payment links.",
+	"description": "Build pending WooCommerce orders on a customer's behalf and share ready-to-send WhatsApp summaries and payment links.",
 	"textdomain": "inline-order-editor-pro",
 	"supports": {
 		"html": false,
@@ -14,9 +14,13 @@
 		"multiple": false
 	},
 	"attributes": {
+		"align": {
+			"type": "string",
+			"default": "wide"
+		},
 		"heading": {
 			"type": "string",
-			"default": "Quick Order & Quote Desk"
+			"default": "Order Builder"
 		},
 		"whatsappTemplate": {
 			"type": "string",

@@ -332,35 +332,96 @@ export default function CustomerPanel( {
 			</div>
 
 			<div className="alkamy-desk-search" ref={ searchBoxRef }>
-				<label
-					htmlFor={ `${ fieldPrefix }-search` }
-					className="alkamy-desk-label"
-				>
-					{ __( 'Find existing customer', 'inline-order-editor-pro' ) }
-				</label>
-				<input
-					id={ `${ fieldPrefix }-search` }
-					type="search"
-					className="alkamy-desk-input"
-					value={ searchTerm }
-					disabled={ disabled || saving }
-					placeholder={ __(
-						'Search by name, email, or username…',
-						'inline-order-editor-pro'
+				<div className="alkamy-desk-search__anchor">
+					<div className="alkamy-desk-field-group">
+						<div className="alkamy-desk-field-row">
+							<div
+								className={ `alkamy-desk-field-cell${
+									disabled || saving
+										? ' alkamy-desk-field-cell--disabled'
+										: ''
+								}` }
+							>
+								<label
+									htmlFor={ `${ fieldPrefix }-search` }
+									className="alkamy-desk-field-cell__label"
+								>
+									{ __(
+										'Find existing customer',
+										'inline-order-editor-pro'
+									) }
+								</label>
+								<input
+									id={ `${ fieldPrefix }-search` }
+									type="search"
+									className="alkamy-desk-field-cell__control"
+									value={ searchTerm }
+									disabled={ disabled || saving }
+									placeholder={ __(
+										'Search by name, email, or username…',
+										'inline-order-editor-pro'
+									) }
+									onChange={ ( e ) =>
+										setSearchTerm( e.target.value )
+									}
+									onFocus={ () => {
+										if ( searchResults.length > 0 ) {
+											setSearchOpen( true );
+										}
+									} }
+									onKeyDown={ ( e ) => {
+										if ( e.key === 'Escape' ) {
+											setSearchOpen( false );
+										}
+									} }
+									autoComplete="off"
+								/>
+							</div>
+						</div>
+					</div>
+					{ searchOpen && ! searching && searchTerm.trim().length >= 2 && (
+						<ul
+							className="alkamy-desk-dropdown"
+							aria-label={ __(
+								'Matching customers',
+								'inline-order-editor-pro'
+							) }
+						>
+							{ searchResults.length === 0 ? (
+								<li className="alkamy-desk-dropdown__empty">
+									{ __(
+										'No matching customers found.',
+										'inline-order-editor-pro'
+									) }
+								</li>
+							) : (
+								searchResults.map( ( hit ) => (
+									<li
+										key={ hit.id }
+										className="alkamy-desk-dropdown__item"
+									>
+										<button
+											type="button"
+											className="alkamy-desk-dropdown__btn"
+											onClick={ () =>
+												handleSelectCustomer( hit )
+											}
+										>
+											<span className="alkamy-desk-dropdown__primary">
+												{ hit.name || hit.email }
+											</span>
+											<span className="alkamy-desk-dropdown__meta">
+												{ [ hit.email, hit.phone ]
+													.filter( Boolean )
+													.join( ' · ' ) }
+											</span>
+										</button>
+									</li>
+								) )
+							) }
+						</ul>
 					) }
-					onChange={ ( e ) => setSearchTerm( e.target.value ) }
-					onFocus={ () => {
-						if ( searchResults.length > 0 ) {
-							setSearchOpen( true );
-						}
-					} }
-					onKeyDown={ ( e ) => {
-						if ( e.key === 'Escape' ) {
-							setSearchOpen( false );
-						}
-					} }
-					autoComplete="off"
-				/>
+				</div>
 				{ searching && (
 					<p className="alkamy-desk-hint">
 						{ __( 'Searching customers…', 'inline-order-editor-pro' ) }
@@ -370,48 +431,6 @@ export default function CustomerPanel( {
 					<p className="alkamy-desk-hint alkamy-desk-hint--error">
 						{ searchError }
 					</p>
-				) }
-				{ searchOpen && ! searching && searchTerm.trim().length >= 2 && (
-					<ul
-						className="alkamy-desk-dropdown"
-						aria-label={ __(
-							'Matching customers',
-							'inline-order-editor-pro'
-						) }
-					>
-						{ searchResults.length === 0 ? (
-							<li className="alkamy-desk-dropdown__empty">
-								{ __(
-									'No matching customers found.',
-									'inline-order-editor-pro'
-								) }
-							</li>
-						) : (
-							searchResults.map( ( hit ) => (
-								<li
-									key={ hit.id }
-									className="alkamy-desk-dropdown__item"
-								>
-									<button
-										type="button"
-										className="alkamy-desk-dropdown__btn"
-										onClick={ () =>
-											handleSelectCustomer( hit )
-										}
-									>
-										<span className="alkamy-desk-dropdown__primary">
-											{ hit.name || hit.email }
-										</span>
-										<span className="alkamy-desk-dropdown__meta">
-											{ [ hit.email, hit.phone ]
-												.filter( Boolean )
-												.join( ' · ' ) }
-										</span>
-									</button>
-								</li>
-							) )
-						) }
-					</ul>
 				) }
 			</div>
 
@@ -496,237 +515,319 @@ export default function CustomerPanel( {
 					</div>
 				) }
 
-				<div className="alkamy-desk-grid-2">
-					<div className="alkamy-desk-field">
-						<label
-							htmlFor={ `${ fieldPrefix }-first-name` }
-							className="alkamy-desk-label"
+				<div className="alkamy-desk-field-group">
+					<div className="alkamy-desk-field-row alkamy-desk-field-row--cols-2">
+						<div
+							className={ `alkamy-desk-field-cell${
+								disabled || saving
+									? ' alkamy-desk-field-cell--disabled'
+									: ''
+							}` }
 						>
-							{ __( 'First name', 'inline-order-editor-pro' ) }
-						</label>
-						<input
-							id={ `${ fieldPrefix }-first-name` }
-							type="text"
-							className="alkamy-desk-input"
-							value={ billing.firstName }
-							disabled={ disabled || saving }
-							onChange={ ( e ) =>
-								updateBillingField(
-									'firstName',
-									e.target.value
-								)
-							}
-						/>
-					</div>
-
-					<div className="alkamy-desk-field">
-						<label
-							htmlFor={ `${ fieldPrefix }-last-name` }
-							className="alkamy-desk-label"
-						>
-							{ __( 'Last name', 'inline-order-editor-pro' ) }
-						</label>
-						<input
-							id={ `${ fieldPrefix }-last-name` }
-							type="text"
-							className="alkamy-desk-input"
-							value={ billing.lastName }
-							disabled={ disabled || saving }
-							onChange={ ( e ) =>
-								updateBillingField( 'lastName', e.target.value )
-							}
-						/>
-					</div>
-
-					<div className="alkamy-desk-field">
-						<label
-							htmlFor={ `${ fieldPrefix }-email` }
-							className="alkamy-desk-label"
-						>
-							{ __( 'Email', 'inline-order-editor-pro' ) }{ ' ' }
-							<span
-								className="alkamy-desk-required"
-								title={ __(
-									'Required for Pay Link',
-									'inline-order-editor-pro'
-								) }
+							<label
+								htmlFor={ `${ fieldPrefix }-first-name` }
+								className="alkamy-desk-field-cell__label"
 							>
-								*
-							</span>
-						</label>
-						<input
-							id={ `${ fieldPrefix }-email` }
-							type="email"
-							className="alkamy-desk-input"
-							value={ billing.email }
-							disabled={ disabled || saving }
-							onChange={ ( e ) =>
-								updateBillingField( 'email', e.target.value )
-							}
-							aria-describedby={ `${ fieldPrefix }-email-hint` }
-						/>
-						<span
-							id={ `${ fieldPrefix }-email-hint` }
-							className="alkamy-desk-hint"
+								{ __( 'First name', 'inline-order-editor-pro' ) }
+							</label>
+							<input
+								id={ `${ fieldPrefix }-first-name` }
+								type="text"
+								className="alkamy-desk-field-cell__control"
+								value={ billing.firstName }
+								disabled={ disabled || saving }
+								onChange={ ( e ) =>
+									updateBillingField(
+										'firstName',
+										e.target.value
+									)
+								}
+							/>
+						</div>
+
+						<div
+							className={ `alkamy-desk-field-cell${
+								disabled || saving
+									? ' alkamy-desk-field-cell--disabled'
+									: ''
+							}` }
 						>
-							{ __(
-								'Required for Pay Link.',
-								'inline-order-editor-pro'
-							) }
-						</span>
+							<label
+								htmlFor={ `${ fieldPrefix }-last-name` }
+								className="alkamy-desk-field-cell__label"
+							>
+								{ __( 'Last name', 'inline-order-editor-pro' ) }
+							</label>
+							<input
+								id={ `${ fieldPrefix }-last-name` }
+								type="text"
+								className="alkamy-desk-field-cell__control"
+								value={ billing.lastName }
+								disabled={ disabled || saving }
+								onChange={ ( e ) =>
+									updateBillingField(
+										'lastName',
+										e.target.value
+									)
+								}
+							/>
+						</div>
 					</div>
 
-					<div className="alkamy-desk-field">
-						<label
-							htmlFor={ `${ fieldPrefix }-phone` }
-							className="alkamy-desk-label"
+					<div className="alkamy-desk-field-row alkamy-desk-field-row--cols-2">
+						<div
+							className={ `alkamy-desk-field-cell${
+								disabled || saving
+									? ' alkamy-desk-field-cell--disabled'
+									: ''
+							}` }
 						>
-							{ __( 'Phone', 'inline-order-editor-pro' ) }
-						</label>
-						<input
-							id={ `${ fieldPrefix }-phone` }
-							type="tel"
-							className="alkamy-desk-input"
-							value={ billing.phone }
-							disabled={ disabled || saving }
-							placeholder="+65 9123 4567"
-							onChange={ ( e ) =>
-								updateBillingField( 'phone', e.target.value )
-							}
-						/>
+							<label
+								htmlFor={ `${ fieldPrefix }-email` }
+								className="alkamy-desk-field-cell__label"
+							>
+								{ __( 'Email', 'inline-order-editor-pro' ) }{ ' ' }
+								<span className="alkamy-desk-required">*</span>{ ' ' }
+								<span
+									id={ `${ fieldPrefix }-email-hint` }
+									className="alkamy-desk-field-cell__meta"
+								>
+									{ __(
+										'(Required for Pay Link)',
+										'inline-order-editor-pro'
+									) }
+								</span>
+							</label>
+							<input
+								id={ `${ fieldPrefix }-email` }
+								type="email"
+								className="alkamy-desk-field-cell__control"
+								value={ billing.email }
+								disabled={ disabled || saving }
+								onChange={ ( e ) =>
+									updateBillingField( 'email', e.target.value )
+								}
+								aria-describedby={ `${ fieldPrefix }-email-hint` }
+							/>
+						</div>
+
+						<div
+							className={ `alkamy-desk-field-cell${
+								disabled || saving
+									? ' alkamy-desk-field-cell--disabled'
+									: ''
+							}` }
+						>
+							<label
+								htmlFor={ `${ fieldPrefix }-phone` }
+								className="alkamy-desk-field-cell__label"
+							>
+								{ __( 'Phone', 'inline-order-editor-pro' ) }
+							</label>
+							<input
+								id={ `${ fieldPrefix }-phone` }
+								type="tel"
+								className="alkamy-desk-field-cell__control"
+								value={ billing.phone }
+								disabled={ disabled || saving }
+								placeholder="+65 9123 4567"
+								onChange={ ( e ) =>
+									updateBillingField( 'phone', e.target.value )
+								}
+							/>
+						</div>
 					</div>
 				</div>
 
-				<div className="alkamy-desk-grid-2">
-					<div className="alkamy-desk-field alkamy-desk-field--full">
-						<label
-							htmlFor={ `${ fieldPrefix }-address1` }
-							className="alkamy-desk-label"
+				<div className="alkamy-desk-field-group">
+					<div className="alkamy-desk-field-row">
+						<div
+							className={ `alkamy-desk-field-cell${
+								disabled || saving
+									? ' alkamy-desk-field-cell--disabled'
+									: ''
+							}` }
 						>
-							{ __( 'Address 1', 'inline-order-editor-pro' ) }
-						</label>
-						<input
-							id={ `${ fieldPrefix }-address1` }
-							type="text"
-							className="alkamy-desk-input"
-							value={ billing.address1 }
-							disabled={ disabled || saving }
-							onChange={ ( e ) =>
-								updateBillingField( 'address1', e.target.value )
-							}
-						/>
-					</div>
-
-					<div className="alkamy-desk-field alkamy-desk-field--full">
-						<label
-							htmlFor={ `${ fieldPrefix }-address2` }
-							className="alkamy-desk-label"
-						>
-							{ __(
-								'Address 2 (optional)',
-								'inline-order-editor-pro'
-							) }
-						</label>
-						<input
-							id={ `${ fieldPrefix }-address2` }
-							type="text"
-							className="alkamy-desk-input"
-							value={ billing.address2 }
-							disabled={ disabled || saving }
-							onChange={ ( e ) =>
-								updateBillingField( 'address2', e.target.value )
-							}
-						/>
-					</div>
-
-					<div className="alkamy-desk-field">
-						<label
-							htmlFor={ `${ fieldPrefix }-city` }
-							className="alkamy-desk-label"
-						>
-							{ __( 'City', 'inline-order-editor-pro' ) }
-						</label>
-						<input
-							id={ `${ fieldPrefix }-city` }
-							type="text"
-							className="alkamy-desk-input"
-							value={ billing.city }
-							disabled={ disabled || saving }
-							onChange={ ( e ) =>
-								updateBillingField( 'city', e.target.value )
-							}
-						/>
-					</div>
-
-					<div className="alkamy-desk-field">
-						<label
-							htmlFor={ `${ fieldPrefix }-state` }
-							className="alkamy-desk-label"
-						>
-							{ __(
-								'State / Region (optional)',
-								'inline-order-editor-pro'
-							) }
-						</label>
-						<input
-							id={ `${ fieldPrefix }-state` }
-							type="text"
-							className="alkamy-desk-input"
-							value={ billing.state }
-							disabled={ disabled || saving }
-							onChange={ ( e ) =>
-								updateBillingField( 'state', e.target.value )
-							}
-						/>
-					</div>
-
-					<div className="alkamy-desk-field">
-						<label
-							htmlFor={ `${ fieldPrefix }-postcode` }
-							className="alkamy-desk-label"
-						>
-							{ __( 'Postcode', 'inline-order-editor-pro' ) }
-						</label>
-						<input
-							id={ `${ fieldPrefix }-postcode` }
-							type="text"
-							className="alkamy-desk-input"
-							value={ billing.postcode }
-							disabled={ disabled || saving }
-							onChange={ ( e ) =>
-								updateBillingField( 'postcode', e.target.value )
-							}
-						/>
-					</div>
-
-					<div className="alkamy-desk-field">
-						<label
-							htmlFor={ `${ fieldPrefix }-country` }
-							className="alkamy-desk-label"
-						>
-							{ __( 'Country', 'inline-order-editor-pro' ) }
-						</label>
-						<select
-							id={ `${ fieldPrefix }-country` }
-							className="alkamy-desk-select"
-							value={ billing.country }
-							disabled={ disabled || saving }
-							onChange={ ( e ) =>
-								updateBillingField( 'country', e.target.value )
-							}
-						>
-							<option value="">
+							<label
+								htmlFor={ `${ fieldPrefix }-address1` }
+								className="alkamy-desk-field-cell__label"
+							>
 								{ __(
-									'Select country…',
+									'Address line 1',
 									'inline-order-editor-pro'
 								) }
-							</option>
-							{ countryOptions.map( ( [ code, label ] ) => (
-								<option key={ code } value={ code }>
-									{ label }
+							</label>
+							<input
+								id={ `${ fieldPrefix }-address1` }
+								type="text"
+								className="alkamy-desk-field-cell__control"
+								value={ billing.address1 }
+								disabled={ disabled || saving }
+								onChange={ ( e ) =>
+									updateBillingField(
+										'address1',
+										e.target.value
+									)
+								}
+							/>
+						</div>
+					</div>
+
+					<div className="alkamy-desk-field-row">
+						<div
+							className={ `alkamy-desk-field-cell${
+								disabled || saving
+									? ' alkamy-desk-field-cell--disabled'
+									: ''
+							}` }
+						>
+							<label
+								htmlFor={ `${ fieldPrefix }-address2` }
+								className="alkamy-desk-field-cell__label"
+							>
+								{ __(
+									'Address line 2 (optional)',
+									'inline-order-editor-pro'
+								) }
+							</label>
+							<input
+								id={ `${ fieldPrefix }-address2` }
+								type="text"
+								className="alkamy-desk-field-cell__control"
+								value={ billing.address2 }
+								disabled={ disabled || saving }
+								onChange={ ( e ) =>
+									updateBillingField(
+										'address2',
+										e.target.value
+									)
+								}
+							/>
+						</div>
+					</div>
+
+					<div className="alkamy-desk-field-row alkamy-desk-field-row--cols-2">
+						<div
+							className={ `alkamy-desk-field-cell${
+								disabled || saving
+									? ' alkamy-desk-field-cell--disabled'
+									: ''
+							}` }
+						>
+							<label
+								htmlFor={ `${ fieldPrefix }-city` }
+								className="alkamy-desk-field-cell__label"
+							>
+								{ __( 'City', 'inline-order-editor-pro' ) }
+							</label>
+							<input
+								id={ `${ fieldPrefix }-city` }
+								type="text"
+								className="alkamy-desk-field-cell__control"
+								value={ billing.city }
+								disabled={ disabled || saving }
+								onChange={ ( e ) =>
+									updateBillingField( 'city', e.target.value )
+								}
+							/>
+						</div>
+
+						<div
+							className={ `alkamy-desk-field-cell${
+								disabled || saving
+									? ' alkamy-desk-field-cell--disabled'
+									: ''
+							}` }
+						>
+							<label
+								htmlFor={ `${ fieldPrefix }-state` }
+								className="alkamy-desk-field-cell__label"
+							>
+								{ __(
+									'State / Region',
+									'inline-order-editor-pro'
+								) }
+							</label>
+							<input
+								id={ `${ fieldPrefix }-state` }
+								type="text"
+								className="alkamy-desk-field-cell__control"
+								value={ billing.state }
+								disabled={ disabled || saving }
+								onChange={ ( e ) =>
+									updateBillingField( 'state', e.target.value )
+								}
+							/>
+						</div>
+					</div>
+
+					<div className="alkamy-desk-field-row alkamy-desk-field-row--cols-2">
+						<div
+							className={ `alkamy-desk-field-cell${
+								disabled || saving
+									? ' alkamy-desk-field-cell--disabled'
+									: ''
+							}` }
+						>
+							<label
+								htmlFor={ `${ fieldPrefix }-postcode` }
+								className="alkamy-desk-field-cell__label"
+							>
+								{ __( 'Postcode', 'inline-order-editor-pro' ) }
+							</label>
+							<input
+								id={ `${ fieldPrefix }-postcode` }
+								type="text"
+								className="alkamy-desk-field-cell__control"
+								value={ billing.postcode }
+								disabled={ disabled || saving }
+								onChange={ ( e ) =>
+									updateBillingField(
+										'postcode',
+										e.target.value
+									)
+								}
+							/>
+						</div>
+
+						<div
+							className={ `alkamy-desk-field-cell${
+								disabled || saving
+									? ' alkamy-desk-field-cell--disabled'
+									: ''
+							}` }
+						>
+							<label
+								htmlFor={ `${ fieldPrefix }-country` }
+								className="alkamy-desk-field-cell__label"
+							>
+								{ __( 'Country', 'inline-order-editor-pro' ) }
+							</label>
+							<select
+								id={ `${ fieldPrefix }-country` }
+								className="alkamy-desk-field-cell__control"
+								value={ billing.country }
+								disabled={ disabled || saving }
+								onChange={ ( e ) =>
+									updateBillingField(
+										'country',
+										e.target.value
+									)
+								}
+							>
+								<option value="">
+									{ __(
+										'Select country…',
+										'inline-order-editor-pro'
+									) }
 								</option>
-							) ) }
-						</select>
+								{ countryOptions.map( ( [ code, label ] ) => (
+									<option key={ code } value={ code }>
+										{ label }
+									</option>
+								) ) }
+							</select>
+						</div>
 					</div>
 				</div>
 
@@ -756,215 +857,279 @@ export default function CustomerPanel( {
 								'inline-order-editor-pro'
 							) }
 						</legend>
-						<div className="alkamy-desk-grid-2">
-							<div className="alkamy-desk-field">
-								<label
-									htmlFor={ `${ fieldPrefix }-ship-first` }
-									className="alkamy-desk-label"
+						<div className="alkamy-desk-field-group">
+							<div className="alkamy-desk-field-row alkamy-desk-field-row--cols-2">
+								<div
+									className={ `alkamy-desk-field-cell${
+										disabled || saving
+											? ' alkamy-desk-field-cell--disabled'
+											: ''
+									}` }
 								>
-									{ __(
-										'First name',
-										'inline-order-editor-pro'
-									) }
-								</label>
-								<input
-									id={ `${ fieldPrefix }-ship-first` }
-									type="text"
-									className="alkamy-desk-input"
-									value={ shipping.firstName }
-									disabled={ disabled || saving }
-									onChange={ ( e ) =>
-										updateShippingField(
-											'firstName',
-											e.target.value
-										)
-									}
-								/>
-							</div>
-
-							<div className="alkamy-desk-field">
-								<label
-									htmlFor={ `${ fieldPrefix }-ship-last` }
-									className="alkamy-desk-label"
-								>
-									{ __(
-										'Last name',
-										'inline-order-editor-pro'
-									) }
-								</label>
-								<input
-									id={ `${ fieldPrefix }-ship-last` }
-									type="text"
-									className="alkamy-desk-input"
-									value={ shipping.lastName }
-									disabled={ disabled || saving }
-									onChange={ ( e ) =>
-										updateShippingField(
-											'lastName',
-											e.target.value
-										)
-									}
-								/>
-							</div>
-
-							<div className="alkamy-desk-field alkamy-desk-field--full">
-								<label
-									htmlFor={ `${ fieldPrefix }-ship-addr1` }
-									className="alkamy-desk-label"
-								>
-									{ __(
-										'Address 1',
-										'inline-order-editor-pro'
-									) }
-								</label>
-								<input
-									id={ `${ fieldPrefix }-ship-addr1` }
-									type="text"
-									className="alkamy-desk-input"
-									value={ shipping.address1 }
-									disabled={ disabled || saving }
-									onChange={ ( e ) =>
-										updateShippingField(
-											'address1',
-											e.target.value
-										)
-									}
-								/>
-							</div>
-
-							<div className="alkamy-desk-field alkamy-desk-field--full">
-								<label
-									htmlFor={ `${ fieldPrefix }-ship-addr2` }
-									className="alkamy-desk-label"
-								>
-									{ __(
-										'Address 2 (optional)',
-										'inline-order-editor-pro'
-									) }
-								</label>
-								<input
-									id={ `${ fieldPrefix }-ship-addr2` }
-									type="text"
-									className="alkamy-desk-input"
-									value={ shipping.address2 }
-									disabled={ disabled || saving }
-									onChange={ ( e ) =>
-										updateShippingField(
-											'address2',
-											e.target.value
-										)
-									}
-								/>
-							</div>
-
-							<div className="alkamy-desk-field">
-								<label
-									htmlFor={ `${ fieldPrefix }-ship-city` }
-									className="alkamy-desk-label"
-								>
-									{ __( 'City', 'inline-order-editor-pro' ) }
-								</label>
-								<input
-									id={ `${ fieldPrefix }-ship-city` }
-									type="text"
-									className="alkamy-desk-input"
-									value={ shipping.city }
-									disabled={ disabled || saving }
-									onChange={ ( e ) =>
-										updateShippingField(
-											'city',
-											e.target.value
-										)
-									}
-								/>
-							</div>
-
-							<div className="alkamy-desk-field">
-								<label
-									htmlFor={ `${ fieldPrefix }-ship-state` }
-									className="alkamy-desk-label"
-								>
-									{ __(
-										'State / Region (optional)',
-										'inline-order-editor-pro'
-									) }
-								</label>
-								<input
-									id={ `${ fieldPrefix }-ship-state` }
-									type="text"
-									className="alkamy-desk-input"
-									value={ shipping.state }
-									disabled={ disabled || saving }
-									onChange={ ( e ) =>
-										updateShippingField(
-											'state',
-											e.target.value
-										)
-									}
-								/>
-							</div>
-
-							<div className="alkamy-desk-field">
-								<label
-									htmlFor={ `${ fieldPrefix }-ship-postcode` }
-									className="alkamy-desk-label"
-								>
-									{ __(
-										'Postcode',
-										'inline-order-editor-pro'
-									) }
-								</label>
-								<input
-									id={ `${ fieldPrefix }-ship-postcode` }
-									type="text"
-									className="alkamy-desk-input"
-									value={ shipping.postcode }
-									disabled={ disabled || saving }
-									onChange={ ( e ) =>
-										updateShippingField(
-											'postcode',
-											e.target.value
-										)
-									}
-								/>
-							</div>
-
-							<div className="alkamy-desk-field">
-								<label
-									htmlFor={ `${ fieldPrefix }-ship-country` }
-									className="alkamy-desk-label"
-								>
-									{ __(
-										'Country',
-										'inline-order-editor-pro'
-									) }
-								</label>
-								<select
-									id={ `${ fieldPrefix }-ship-country` }
-									className="alkamy-desk-select"
-									value={ shipping.country }
-									disabled={ disabled || saving }
-									onChange={ ( e ) =>
-										updateShippingField(
-											'country',
-											e.target.value
-										)
-									}
-								>
-									<option value="">
+									<label
+										htmlFor={ `${ fieldPrefix }-ship-first` }
+										className="alkamy-desk-field-cell__label"
+									>
 										{ __(
-											'Select country…',
+											'First name',
 											'inline-order-editor-pro'
 										) }
-									</option>
-									{ countryOptions.map(
-										( [ code, label ] ) => (
-											<option key={ code } value={ code }>
-												{ label }
-											</option>
-										)
-									) }
-								</select>
+									</label>
+									<input
+										id={ `${ fieldPrefix }-ship-first` }
+										type="text"
+										className="alkamy-desk-field-cell__control"
+										value={ shipping.firstName }
+										disabled={ disabled || saving }
+										onChange={ ( e ) =>
+											updateShippingField(
+												'firstName',
+												e.target.value
+											)
+										}
+									/>
+								</div>
+
+								<div
+									className={ `alkamy-desk-field-cell${
+										disabled || saving
+											? ' alkamy-desk-field-cell--disabled'
+											: ''
+									}` }
+								>
+									<label
+										htmlFor={ `${ fieldPrefix }-ship-last` }
+										className="alkamy-desk-field-cell__label"
+									>
+										{ __(
+											'Last name',
+											'inline-order-editor-pro'
+										) }
+									</label>
+									<input
+										id={ `${ fieldPrefix }-ship-last` }
+										type="text"
+										className="alkamy-desk-field-cell__control"
+										value={ shipping.lastName }
+										disabled={ disabled || saving }
+										onChange={ ( e ) =>
+											updateShippingField(
+												'lastName',
+												e.target.value
+											)
+										}
+									/>
+								</div>
+							</div>
+
+							<div className="alkamy-desk-field-row">
+								<div
+									className={ `alkamy-desk-field-cell${
+										disabled || saving
+											? ' alkamy-desk-field-cell--disabled'
+											: ''
+									}` }
+								>
+									<label
+										htmlFor={ `${ fieldPrefix }-ship-addr1` }
+										className="alkamy-desk-field-cell__label"
+									>
+										{ __(
+											'Address line 1',
+											'inline-order-editor-pro'
+										) }
+									</label>
+									<input
+										id={ `${ fieldPrefix }-ship-addr1` }
+										type="text"
+										className="alkamy-desk-field-cell__control"
+										value={ shipping.address1 }
+										disabled={ disabled || saving }
+										onChange={ ( e ) =>
+											updateShippingField(
+												'address1',
+												e.target.value
+											)
+										}
+									/>
+								</div>
+							</div>
+
+							<div className="alkamy-desk-field-row">
+								<div
+									className={ `alkamy-desk-field-cell${
+										disabled || saving
+											? ' alkamy-desk-field-cell--disabled'
+											: ''
+									}` }
+								>
+									<label
+										htmlFor={ `${ fieldPrefix }-ship-addr2` }
+										className="alkamy-desk-field-cell__label"
+									>
+										{ __(
+											'Address line 2 (optional)',
+											'inline-order-editor-pro'
+										) }
+									</label>
+									<input
+										id={ `${ fieldPrefix }-ship-addr2` }
+										type="text"
+										className="alkamy-desk-field-cell__control"
+										value={ shipping.address2 }
+										disabled={ disabled || saving }
+										onChange={ ( e ) =>
+											updateShippingField(
+												'address2',
+												e.target.value
+											)
+										}
+									/>
+								</div>
+							</div>
+
+							<div className="alkamy-desk-field-row alkamy-desk-field-row--cols-2">
+								<div
+									className={ `alkamy-desk-field-cell${
+										disabled || saving
+											? ' alkamy-desk-field-cell--disabled'
+											: ''
+									}` }
+								>
+									<label
+										htmlFor={ `${ fieldPrefix }-ship-city` }
+										className="alkamy-desk-field-cell__label"
+									>
+										{ __(
+											'City',
+											'inline-order-editor-pro'
+										) }
+									</label>
+									<input
+										id={ `${ fieldPrefix }-ship-city` }
+										type="text"
+										className="alkamy-desk-field-cell__control"
+										value={ shipping.city }
+										disabled={ disabled || saving }
+										onChange={ ( e ) =>
+											updateShippingField(
+												'city',
+												e.target.value
+											)
+										}
+									/>
+								</div>
+
+								<div
+									className={ `alkamy-desk-field-cell${
+										disabled || saving
+											? ' alkamy-desk-field-cell--disabled'
+											: ''
+									}` }
+								>
+									<label
+										htmlFor={ `${ fieldPrefix }-ship-state` }
+										className="alkamy-desk-field-cell__label"
+									>
+										{ __(
+											'State / Region',
+											'inline-order-editor-pro'
+										) }
+									</label>
+									<input
+										id={ `${ fieldPrefix }-ship-state` }
+										type="text"
+										className="alkamy-desk-field-cell__control"
+										value={ shipping.state }
+										disabled={ disabled || saving }
+										onChange={ ( e ) =>
+											updateShippingField(
+												'state',
+												e.target.value
+											)
+										}
+									/>
+								</div>
+							</div>
+
+							<div className="alkamy-desk-field-row alkamy-desk-field-row--cols-2">
+								<div
+									className={ `alkamy-desk-field-cell${
+										disabled || saving
+											? ' alkamy-desk-field-cell--disabled'
+											: ''
+									}` }
+								>
+									<label
+										htmlFor={ `${ fieldPrefix }-ship-postcode` }
+										className="alkamy-desk-field-cell__label"
+									>
+										{ __(
+											'Postcode',
+											'inline-order-editor-pro'
+										) }
+									</label>
+									<input
+										id={ `${ fieldPrefix }-ship-postcode` }
+										type="text"
+										className="alkamy-desk-field-cell__control"
+										value={ shipping.postcode }
+										disabled={ disabled || saving }
+										onChange={ ( e ) =>
+											updateShippingField(
+												'postcode',
+												e.target.value
+											)
+										}
+									/>
+								</div>
+
+								<div
+									className={ `alkamy-desk-field-cell${
+										disabled || saving
+											? ' alkamy-desk-field-cell--disabled'
+											: ''
+									}` }
+								>
+									<label
+										htmlFor={ `${ fieldPrefix }-ship-country` }
+										className="alkamy-desk-field-cell__label"
+									>
+										{ __(
+											'Country',
+											'inline-order-editor-pro'
+										) }
+									</label>
+									<select
+										id={ `${ fieldPrefix }-ship-country` }
+										className="alkamy-desk-field-cell__control"
+										value={ shipping.country }
+										disabled={ disabled || saving }
+										onChange={ ( e ) =>
+											updateShippingField(
+												'country',
+												e.target.value
+											)
+										}
+									>
+										<option value="">
+											{ __(
+												'Select country…',
+												'inline-order-editor-pro'
+											) }
+										</option>
+										{ countryOptions.map(
+											( [ code, label ] ) => (
+												<option
+													key={ code }
+													value={ code }
+												>
+													{ label }
+												</option>
+											)
+										) }
+									</select>
+								</div>
 							</div>
 						</div>
 					</fieldset>

@@ -249,7 +249,7 @@ function SalesDeskApp( { boot }: { boot: SalesDeskBootPayload } ) {
 
 	const heading =
 		boot.blockConfig.heading.trim() ||
-		__( 'Quick Order & Quote Desk', 'inline-order-editor-pro' );
+		__( 'Order Builder', 'inline-order-editor-pro' );
 
 	const showNotice = useCallback(
 		( message: string, tone: NoticeState[ 'tone' ] = 'info' ) => {
@@ -443,7 +443,7 @@ function SalesDeskApp( { boot }: { boot: SalesDeskBootPayload } ) {
 					<h2 className="alkamy-desk-heading">{ heading }</h2>
 				</div>
 				<p className="alkamy-desk-loading" role="status">
-					{ __( 'Loading Sales Desk…', 'inline-order-editor-pro' ) }
+					{ __( 'Loading Order Builder…', 'inline-order-editor-pro' ) }
 				</p>
 			</div>
 		);
@@ -549,7 +549,7 @@ function SalesDeskApp( { boot }: { boot: SalesDeskBootPayload } ) {
 								className="alkamy-desk-card__title"
 							>
 								{ __(
-									'Recent Sales Desk Orders',
+									'Recent Orders',
 									'inline-order-editor-pro'
 								) }
 							</h3>
@@ -576,7 +576,7 @@ function SalesDeskApp( { boot }: { boot: SalesDeskBootPayload } ) {
 						{ recentOrders.length === 0 ? (
 							<p className="alkamy-desk-muted">
 								{ __(
-									'No pending Sales Desk orders yet.',
+									'No pending Order Builder orders yet.',
 									'inline-order-editor-pro'
 								) }
 							</p>
@@ -648,7 +648,7 @@ function SalesDeskApp( { boot }: { boot: SalesDeskBootPayload } ) {
 							<p className="alkamy-desk-locked-banner__text">
 								{ order.lockedReason ||
 									__(
-										'This order can no longer be edited or shared from the Sales Desk.',
+										'This order can no longer be edited or shared from the Order Builder.',
 										'inline-order-editor-pro'
 									) }
 							</p>
