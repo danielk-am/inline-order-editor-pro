@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-if ( ! is_admin() && ( ! function_exists( 'wp_is_json_request' ) || ! wp_is_json_request() ) ) {
+if ( ! is_admin() && ( ! defined( 'REST_REQUEST' ) || ! REST_REQUEST ) && ( ! function_exists( 'wp_is_json_request' ) || ! wp_is_json_request() ) ) {
 	nocache_headers();
 }
 

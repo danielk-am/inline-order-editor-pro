@@ -15,6 +15,8 @@ $GLOBALS['test_state'] = array(
 	'caps'             => array(),
 	'is_admin'         => false,
 	'is_json'          => false,
+	'is_singular'      => false,
+	'has_block_name'   => '',
 	'nocache_calls'    => 0,
 	'options'          => array(),
 	'query_vars'       => array(),
@@ -87,6 +89,12 @@ function is_admin() {
 }
 function wp_is_json_request() {
 	return ! empty( $GLOBALS['test_state']['is_json'] );
+}
+function is_singular() {
+	return ! empty( $GLOBALS['test_state']['is_singular'] );
+}
+function has_block( $block_name ) {
+	return $block_name === $GLOBALS['test_state']['has_block_name'];
 }
 function nocache_headers() {
 	++$GLOBALS['test_state']['nocache_calls'];
@@ -266,6 +274,7 @@ test_assert( count( array_diff( $expected_attrs, array_keys( $meta['attributes']
 // 2. Verify hooks and calling codes.
 IOEFWP_Sales_Desk::init();
 test_assert( isset( $GLOBALS['test_state']['hooks']['init'] ), 'init hook registered.' );
+test_assert( isset( $GLOBALS['test_state']['hooks']['template_redirect'] ), 'template_redirect hook registered.' );
 test_assert( isset( $GLOBALS['test_state']['hooks']['woocommerce_pay_order_before_submit'] ), 'woocommerce_pay_order_before_submit hook registered.' );
 test_assert( '65' === IOEFWP_Sales_Desk::calling_code_for_country( 'SG' ), 'calling_code_for_country SG is 65.' );
 test_assert( '44' === IOEFWP_Sales_Desk::calling_code_for_country( 'gb' ), 'calling_code_for_country gb is 44.' );
@@ -377,7 +386,40 @@ render_desk_block();
 test_assert( 0 === $GLOBALS['test_state']['nocache_calls'], 'JSON render does not call nocache_headers().' );
 $GLOBALS['test_state']['is_json'] = false;
 
-// 6. order-pay terms rendering.
+// 6. template_redirect nocache header hook.
+$GLOBALS['test_state']['is_admin']       = false;
+$GLOBALS['test_state']['is_json']        = false;
+$GLOBALS['test_state']['is_singular']    = true;
+$GLOBALS['test_state']['has_block_name'] = 'alkamy/order-editor-desk';
+$GLOBALS['test_state']['nocache_calls']  = 0;
+IOEFWP_Sales_Desk::maybe_send_nocache_headers();
+test_assert( 1 === $GLOBALS['test_state']['nocache_calls'], 'maybe_send_nocache_headers sends headers on singular page with block.' );
+
+$GLOBALS['test_state']['is_singular']   = false;
+$GLOBALS['test_state']['nocache_calls'] = 0;
+IOEFWP_Sales_Desk::maybe_send_nocache_headers();
+test_assert( 0 === $GLOBALS['test_state']['nocache_calls'], 'maybe_send_nocache_headers skips non-singular views.' );
+
+$GLOBALS['test_state']['is_singular']    = true;
+$GLOBALS['test_state']['has_block_name'] = 'core/paragraph';
+$GLOBALS['test_state']['nocache_calls']  = 0;
+IOEFWP_Sales_Desk::maybe_send_nocache_headers();
+test_assert( 0 === $GLOBALS['test_state']['nocache_calls'], 'maybe_send_nocache_headers skips pages without block.' );
+
+$GLOBALS['test_state']['has_block_name'] = 'alkamy/order-editor-desk';
+$GLOBALS['test_state']['is_admin']       = true;
+$GLOBALS['test_state']['nocache_calls']  = 0;
+IOEFWP_Sales_Desk::maybe_send_nocache_headers();
+test_assert( 0 === $GLOBALS['test_state']['nocache_calls'], 'maybe_send_nocache_headers skips admin requests.' );
+$GLOBALS['test_state']['is_admin'] = false;
+
+$GLOBALS['test_state']['is_json']       = true;
+$GLOBALS['test_state']['nocache_calls'] = 0;
+IOEFWP_Sales_Desk::maybe_send_nocache_headers();
+test_assert( 0 === $GLOBALS['test_state']['nocache_calls'], 'maybe_send_nocache_headers skips JSON requests.' );
+$GLOBALS['test_state']['is_json'] = false;
+
+// 7. order-pay terms rendering.
 function capture_order_pay_terms() {
 	ob_start();
 	IOEFWP_Sales_Desk::render_order_pay_terms();
@@ -397,6 +439,10 @@ $_GET = array( 'key' => array( 'wc_order_secret_42' ) );
 test_assert( '' === capture_order_pay_terms(), 'order-pay terms empty when key is non-string array.' );
 
 $_GET = array( 'key' => 'wc_order_secret_42' );
+$GLOBALS['test_state']['query_vars'] = array( 'order-pay' => array( '42' ) );
+test_assert( '' === capture_order_pay_terms(), 'order-pay terms empty when order-pay query var is non-scalar array.' );
+
+$GLOBALS['test_state']['query_vars'] = array( 'order-pay' => '42' );
 $GLOBALS['test_state']['options']['ioefw_terms_on_order_page'] = 'no';
 test_assert( '' === capture_order_pay_terms(), 'order-pay terms empty when option is no.' );
 
@@ -410,5 +456,36 @@ $GLOBALS['test_state']['orders'][43] = new WC_Order( 43, 'wc_order_secret_43', '
 $GLOBALS['test_state']['query_vars'] = array( 'order-pay' => '43' );
 $_GET                                = array( 'key' => 'wc_order_secret_43' );
 test_assert( '' === capture_order_pay_terms(), 'order-pay terms empty when order has no terms.' );
+
+// 8. Invoicing link requires manage_woocommerce capability (runtime-conditional so earlier test sees classes absent).
+if ( ! class_exists( 'Alkamy_Admin', false ) ) {
+	class Alkamy_Admin {}
+}
+if ( ! class_exists( 'Alkamy_Local_Pdf', false ) ) {
+	class Alkamy_Local_Pdf {
+		public static function available() {
+			return true;
+		}
+	}
+}
+$GLOBALS['test_state']['caps'] = array( 'edit_shop_orders' => true );
+$no_manage_boot                = IOEFWP_Sales_Desk::boot_payload( array() );
+test_assert( false === $no_manage_boot['invoicingAvailable'], 'invoicingAvailable is false without manage_woocommerce.' );
+test_assert( '' === $no_manage_boot['invoicingBaseUrl'], 'invoicingBaseUrl is empty without manage_woocommerce.' );
+
+$GLOBALS['test_state']['caps'] = array(
+	'edit_shop_orders'   => true,
+	'manage_woocommerce' => true,
+);
+$manage_boot = IOEFWP_Sales_Desk::boot_payload( array() );
+test_assert( true === $manage_boot['invoicingAvailable'], 'invoicingAvailable is true with manage_woocommerce and local PDF.' );
+test_assert( 'https://example.test/wp-admin/admin.php?page=alkamy-invoicing' === $manage_boot['invoicingBaseUrl'], 'invoicingBaseUrl matches alkamy-invoicing admin page.' );
+
+// 9. REST_REQUEST guard (defined last because PHP constants cannot be undefined).
+define( 'REST_REQUEST', true );
+$GLOBALS['test_state']['nocache_calls'] = 0;
+IOEFWP_Sales_Desk::maybe_send_nocache_headers();
+render_desk_block();
+test_assert( 0 === $GLOBALS['test_state']['nocache_calls'], 'REST_REQUEST skips nocache_headers() in hook and render.php.' );
 
 echo "All sales-desk-block tests passed.\n";

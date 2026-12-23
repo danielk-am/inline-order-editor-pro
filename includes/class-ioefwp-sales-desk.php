@@ -27,7 +27,24 @@ final class IOEFWP_Sales_Desk {
 	 */
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'register_block' ) );
+		add_action( 'template_redirect', array( __CLASS__, 'maybe_send_nocache_headers' ) );
 		add_action( 'woocommerce_pay_order_before_submit', array( __CLASS__, 'render_order_pay_terms' ) );
+	}
+
+	/**
+	 * Sends nocache headers before template output on singular pages containing the block.
+	 *
+	 * On classic themes header.php flushes output before the_content() runs, so calling
+	 * nocache_headers() only inside render.php can be too late.
+	 */
+	public static function maybe_send_nocache_headers() {
+		if ( is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( function_exists( 'wp_is_json_request' ) && wp_is_json_request() ) ) {
+			return;
+		}
+
+		if ( function_exists( 'is_singular' ) && is_singular() && function_exists( 'has_block' ) && has_block( self::BLOCK_NAME ) ) {
+			nocache_headers();
+		}
 	}
 
 	/**
@@ -97,7 +114,9 @@ final class IOEFWP_Sales_Desk {
 			}
 		}
 
-		$invoicing_available = class_exists( 'Alkamy_Admin', false )
+		$invoicing_available = function_exists( 'current_user_can' )
+			&& current_user_can( 'manage_woocommerce' )
+			&& class_exists( 'Alkamy_Admin', false )
 			&& class_exists( 'Alkamy_Local_Pdf', false )
 			&& Alkamy_Local_Pdf::available();
 
@@ -107,7 +126,7 @@ final class IOEFWP_Sales_Desk {
 
 		if ( $requested_order_id > 0 && function_exists( 'wc_get_order' ) ) {
 			$order = wc_get_order( $requested_order_id );
-			if ( $order instanceof WC_Order && ( ! function_exists( 'current_user_can' ) || current_user_can( 'edit_shop_order', $requested_order_id ) ) ) {
+			if ( $order instanceof WC_Order && function_exists( 'current_user_can' ) && current_user_can( 'edit_shop_order', $requested_order_id ) ) {
 				$initial_order_id = $requested_order_id;
 			}
 		}
@@ -207,7 +226,8 @@ final class IOEFWP_Sales_Desk {
 			return;
 		}
 
-		$order_id = function_exists( 'get_query_var' ) ? absint( get_query_var( 'order-pay' ) ) : 0;
+		$raw_order_id = function_exists( 'get_query_var' ) ? get_query_var( 'order-pay' ) : 0;
+		$order_id     = is_scalar( $raw_order_id ) ? absint( $raw_order_id ) : 0;
 
 		if ( ! $order_id || ! function_exists( 'wc_get_order' ) ) {
 			return;
