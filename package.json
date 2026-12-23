@@ -6,19 +6,24 @@
 	"scripts": {
 		"build": "wp-scripts build assets/src/index.tsx --output-path=build",
 		"start": "wp-scripts start assets/src/index.tsx --output-path=build",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run"
 	},
 	"dependencies": {
 		"@wordpress/admin-ui": "^3.4.1",
+		"@wordpress/api-fetch": "^8.4.1",
 		"@wordpress/components": "^45.2.1",
 		"@wordpress/dataviews": "^22.3.1",
 		"@wordpress/element": "^10.4.1",
 		"@wordpress/i18n": "^7.4.1",
+		"@wordpress/icons": "^10.17.0",
 		"@wordpress/theme": "^5.2.1"
 	},
 	"devDependencies": {
 		"@types/react": "^18.3.12",
 		"@wordpress/scripts": "^38.0.1",
-		"typescript": "^5.7.2"
+		"typescript": "^5.7.2",
+		"vite": "^8.4.4",
+		"vitest": "^5.1.2"
 	}
 }
