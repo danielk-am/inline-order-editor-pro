@@ -2,25 +2,13 @@
 /** Shared document workspace for the Invoicing page and both Woo order editors. */
 defined( 'ABSPATH' ) || exit;
 final class Alkamy_Workspace {
- public static function mode_enabled() { return '1' === get_user_meta( get_current_user_id(), '_alkamy_invoice_mode', true ); }
+ /** Classic Edit Order Invoicing mode is deprecated in favour of the WPDS Order Builder workspace. */
+ public static function mode_enabled() { return false; }
  public static function init() {
   add_filter( 'ioefw_order_terms', static function ( $terms ) { require_once __DIR__ . '/class-alkamy-markdown.php';return Alkamy_Markdown::plain( $terms ); } );
   add_action( 'ioefw_terms_box_actions', array( __CLASS__, 'terms_presets' ) );
-  add_action( 'wp_ajax_alkamy_invoice_mode', static function () {
-   check_ajax_referer( 'alkamy_invoice_mode', 'nonce' );
-   if ( ! current_user_can( 'edit_shop_orders' ) ) { wp_send_json_error( array( 'message'=>'You cannot edit orders.' ), 403 ); }
-   $enabled = '1' === sanitize_key( wp_unslash( $_POST['enabled'] ?? '' ) );
-   update_user_meta( get_current_user_id(), '_alkamy_invoice_mode', $enabled ? '1' : '0' );
-   wp_send_json_success( array( 'enabled'=>$enabled ) );
-  } );
   add_action( 'admin_notices', static function () { if ( self::is_order_screen() ) { $key = 'alkamy_notice_' . get_current_user_id();$notice = get_transient( $key );if ( $notice ) { delete_transient( $key );echo '<div class="notice notice-info"><p>' . esc_html( $notice ) . '</p></div>'; } } } );
-  add_action( 'add_meta_boxes', array( __CLASS__, 'register' ), 100 );
   add_action( 'ioefw_terms_saved', array( 'Alkamy_Documents', 'native_terms_saved' ), 10, 2 );
-  add_action( 'woocommerce_process_shop_order_meta', array( __CLASS__, 'save' ), 30 );
-  add_action( 'admin_enqueue_scripts', static function () {
-   if ( self::is_order_screen() ) { self::assets(); }
-  } );
-  add_filter( 'admin_body_class', static function ( $classes ) { return self::is_order_screen() && self::mode_enabled() ? $classes . ' alkamy-order-screen' : $classes; } );
  }
  public static function terms_presets() {
   echo '<div class="alkamy-terms-presets"><label for="alkamy-terms-preset">' . esc_html__( 'Order terms preset', 'inline-order-editor-pro' ) . '</label> <select id="alkamy-terms-preset"><option value="">' . esc_html__( 'Choose a preset…', 'inline-order-editor-pro' ) . '</option>';

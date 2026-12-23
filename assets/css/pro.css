@@ -45,3 +45,17 @@
 	max-width: 240px;
 	vertical-align: baseline;
 }
+
+/* Clear WooCommerce's floated .form-field inputs inside #order_data .order_data_column. */
+#order_data .alkamy-mode-controls,
+#order_data .alkamy-order-builder-link {
+	align-items: center;
+	box-sizing: border-box;
+	clear: both;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 12px 0 0;
+	padding-top: 8px;
+	width: 100%;
+}

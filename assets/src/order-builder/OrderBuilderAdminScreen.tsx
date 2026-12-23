@@ -23,6 +23,7 @@ import { extractApiError } from '../shared/apiError';
 import { OrderDocumentsWorkspace } from '../invoicing/OrderDocumentsWorkspace';
 import { OrderEditorTab } from './OrderEditorTab';
 import { OrderListView } from './OrderListView';
+import { PdfLayoutsTab } from './PdfLayoutsTab';
 import {
 	buildOrderUrl,
 	canShowDiscardAction,
@@ -231,6 +232,9 @@ export function OrderBuilderAdminScreen( {
 	const orderFound = isOrderMode && boot.orderFound && Boolean( order );
 	const activeTab = boot.activeTab === 'documents' ? 'documents' : 'order';
 	const showDocuments = activeTab === 'documents' && boot.canManageInvoicing;
+	const listTab = boot.listTab === 'layouts' && boot.canManageInvoicing ? 'layouts' : 'orders';
+	const listTabs = useMemo( () => boot.listTabs ?? [], [ boot.listTabs ] );
+	const pdfLayouts = useMemo( () => boot.pdfLayouts ?? [], [ boot.pdfLayouts ] );
 	const tabs = useMemo( () => boot.tabs ?? [], [ boot.tabs ] );
 	const canDiscard = canShowDiscardAction( order );
 
@@ -245,6 +249,19 @@ export function OrderBuilderAdminScreen( {
 
 	const badges = useMemo( () => {
 		if ( ! isOrderMode ) {
+			if ( listTab === 'layouts' ) {
+				return (
+					<div className="alkamy-inv-badges">
+						<span className="alkamy-inv-badge alkamy-inv-badge--neutral">
+							{ sprintf(
+								/* translators: %d: Number of custom PDF layouts */
+								__( 'Layouts: %d', 'inline-order-editor-pro' ),
+								pdfLayouts.length
+							) }
+						</span>
+					</div>
+				);
+			}
 			if ( ! listSummary.loaded ) {
 				return undefined;
 			}
@@ -299,7 +316,7 @@ export function OrderBuilderAdminScreen( {
 				</span>
 			</div>
 		);
-	}, [ isOrderMode, listSummary, order, orderFound ] );
+	}, [ isOrderMode, listSummary, listTab, order, orderFound, pdfLayouts.length ] );
 
 	const pageBreadcrumbs = isOrderMode ? (
 		<AdminBreadcrumbs
@@ -315,8 +332,8 @@ export function OrderBuilderAdminScreen( {
 		/>
 	) : undefined;
 
-	const navigation =
-		isOrderMode && orderFound && tabs.length > 0
+	const navigation = isOrderMode
+		? orderFound && tabs.length > 0
 			? {
 					items: tabs.map( ( tab ) => ( {
 						label: tab.label,
@@ -325,10 +342,82 @@ export function OrderBuilderAdminScreen( {
 					currentHref: tabs.find( ( tab ) => tab.slug === activeTab )?.href,
 					ariaLabel: __( 'Order Builder sections', 'inline-order-editor-pro' ),
 				}
+			: undefined
+		: listTabs.length > 0
+			? {
+					items: listTabs.map( ( tab ) => ( {
+						label: tab.label,
+						href: tab.href,
+					} ) ),
+					currentHref: listTabs.find( ( tab ) => tab.slug === listTab )?.href,
+					ariaLabel: __( 'Order Builder sections', 'inline-order-editor-pro' ),
+				}
 			: undefined;
 
 	const actions = useMemo( () => {
 		if ( ! isOrderMode ) {
+			if ( listTab === 'layouts' ) {
+				return (
+					<div className="alkamy-inv-header-actions">
+						{ boot.newLayoutUrl && (
+							<Button
+								size="compact"
+								variant="primary"
+								href={ boot.newLayoutUrl }
+							>
+								{ __( 'New PDF Layout', 'inline-order-editor-pro' ) }
+							</Button>
+						) }
+						<DropdownMenu
+							icon={ moreVertical }
+							label={ __( 'More actions', 'inline-order-editor-pro' ) }
+							toggleProps={ { size: 'compact' } }
+						>
+							{ ( { onClose } ) => (
+								<MenuGroup label={ __( 'Navigate', 'inline-order-editor-pro' ) }>
+									{ boot.invoicingSettingsUrl && (
+										<MenuItem
+											onClick={ () => {
+												onClose();
+												window.location.assign( boot.invoicingSettingsUrl );
+											} }
+										>
+											{ __(
+												'Documents & Layouts settings',
+												'inline-order-editor-pro'
+											) }
+										</MenuItem>
+									) }
+									{ boot.classicLayoutsUrl && (
+										<MenuItem
+											onClick={ () => {
+												onClose();
+												window.location.assign( boot.classicLayoutsUrl! );
+											} }
+										>
+											{ __(
+												'Manage in WordPress list',
+												'inline-order-editor-pro'
+											) }
+										</MenuItem>
+									) }
+									{ boot.classicOrdersUrl && (
+										<MenuItem
+											onClick={ () => {
+												onClose();
+												window.location.assign( boot.classicOrdersUrl );
+											} }
+										>
+											{ __( 'WooCommerce Orders', 'inline-order-editor-pro' ) }
+										</MenuItem>
+									) }
+								</MenuGroup>
+							) }
+						</DropdownMenu>
+					</div>
+				);
+			}
+
 			return (
 				<div className="alkamy-inv-header-actions">
 					<Button
@@ -488,9 +577,11 @@ export function OrderBuilderAdminScreen( {
 		);
 	}, [
 		boot.canManageInvoicing,
+		boot.classicLayoutsUrl,
 		boot.classicOrderEditUrl,
 		boot.classicOrdersUrl,
 		boot.invoicingSettingsUrl,
+		boot.newLayoutUrl,
 		boot.orderBuilderUrl,
 		canDiscard,
 		handleNewOrder,
@@ -499,6 +590,7 @@ export function OrderBuilderAdminScreen( {
 		isDirty,
 		isOrderMode,
 		isSavingDocs,
+		listTab,
 		order,
 		orderFound,
 		showDocuments,
@@ -522,10 +614,15 @@ export function OrderBuilderAdminScreen( {
 				'Edit customer details, line items, discounts, and share payment links.',
 				'inline-order-editor-pro'
 			)
-		: __(
-			'Build quotes and editable orders for phone, WhatsApp, and walk-in customers.',
-			'inline-order-editor-pro'
-		);
+		: listTab === 'layouts'
+			? __(
+				'Create and manage custom Gutenberg PDF layouts for invoices, quotations, packing slips, and delivery orders.',
+				'inline-order-editor-pro'
+			)
+			: __(
+				'Build quotes and editable orders for phone, WhatsApp, and walk-in customers.',
+				'inline-order-editor-pro'
+			);
 
 	return (
 		<>
@@ -558,11 +655,19 @@ export function OrderBuilderAdminScreen( {
 				) }
 
 				{ ! isOrderMode ? (
-					<OrderListView
-						boot={ boot }
-						onNotice={ onNotice }
-						onSummaryChange={ handleSummaryChange }
-					/>
+					listTab === 'layouts' ? (
+						<PdfLayoutsTab
+							layouts={ pdfLayouts }
+							newLayoutUrl={ boot.newLayoutUrl || '' }
+							invoicingSettingsUrl={ boot.invoicingSettingsUrl }
+						/>
+					) : (
+						<OrderListView
+							boot={ boot }
+							onNotice={ onNotice }
+							onSummaryChange={ handleSummaryChange }
+						/>
+					)
 				) : ! orderFound || ! order ? (
 					<div className="alkamy-inv-settings">
 						<section className="alkamy-inv-section alkamy-inv-measure">

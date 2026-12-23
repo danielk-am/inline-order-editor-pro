@@ -236,7 +236,7 @@ body.woocommerce_page_alkamy-order-builder {
 		}
 
 		h3 {
-			margin: var( --wpds-dimension-gap-lg, 16px ) 0 var( --wpds-dimension-gap-sm, 8px );
+			margin: var( --wpds-dimension-gap-xl, 20px ) 0 var( --wpds-dimension-gap-sm, 8px );
 			font-size: 13px;
 			line-height: 18px;
 			font-weight: 600;
@@ -244,7 +244,7 @@ body.woocommerce_page_alkamy-order-builder {
 		}
 
 		> p {
-			margin: 0 0 var( --wpds-dimension-gap-md, 12px );
+			margin: 0 0 var( --wpds-dimension-gap-xl, 20px );
 			font-size: 13px;
 			line-height: 20px;
 			color: var( --wpds-color-foreground-content-neutral-weak, #50575e );
@@ -274,7 +274,15 @@ body.woocommerce_page_alkamy-order-builder {
 	.alkamy-inv-field-stack {
 		display: flex;
 		flex-direction: column;
-		gap: var( --wpds-dimension-gap-lg, 16px );
+		gap: var( --wpds-dimension-gap-xl, 20px );
+
+		.components-base-control__label {
+			margin-bottom: var( --wpds-dimension-gap-sm, 8px );
+		}
+
+		.components-base-control__help {
+			margin-top: var( --wpds-dimension-gap-sm, 8px );
+		}
 	}
 
 	.alkamy-inv-field-label {
@@ -342,13 +350,13 @@ body.woocommerce_page_alkamy-order-builder {
 
 	.alkamy-inv-fieldset > .alkamy-inv-field-label {
 		padding: 0;
-		margin-bottom: var( --wpds-dimension-gap-xs, 4px );
+		margin-bottom: var( --wpds-dimension-gap-sm, 8px );
 	}
 
 	.alkamy-inv-checkbox-stack {
 		display: flex;
 		flex-direction: column;
-		gap: var( --wpds-dimension-gap-sm, 8px );
+		gap: var( --wpds-dimension-gap-md, 12px );
 	}
 
 	.alkamy-inv-number-preview {

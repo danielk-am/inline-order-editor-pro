@@ -310,6 +310,12 @@ tabs_assert(
 	'class-alkamy-layout-editor.php does not use wp_nonce_url() for alkamyLayoutEditor.previewUrl'
 );
 
+tabs_assert(
+	false !== strpos( $layout_editor_source, "'show_in_menu'=>false" )
+	&& false === strpos( $layout_editor_source, "'show_in_menu'=>'woocommerce'" ),
+	'class-alkamy-layout-editor.php hides alkamy_pdf_layout from standalone WooCommerce submenu'
+);
+
 $_GET['tab']   = 'branding';
 $boot_branding = decode_boot_payload();
 tabs_assert(

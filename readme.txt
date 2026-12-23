@@ -4,7 +4,7 @@ Tags: woocommerce, phone orders, manual orders, order discount, repeat order
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,10 +50,10 @@ Save order changes before relying on a final PDF. An export does not charge a cu
 
 == Installation ==
 
-1. Install and activate WooCommerce and Alkamy Order Editor for WooCommerce. Use the current Free 1.0.10-alpha package with Pro 1.7.0.
+1. Install and activate WooCommerce and Alkamy Order Editor for WooCommerce. Use the current Free 1.0.10-alpha package with Pro 1.8.0.
 2. Upload the Pro ZIP under Plugins > Add Plugin > Upload Plugin, then activate it.
-3. Set your logo and business details under WooCommerce > Invoicing > Document branding and PDF layouts.
-4. Open an order and enable Invoicing mode. Edit the sections and save the order.
+3. Set your logo and business details under WooCommerce > Invoicing, and create custom layouts under WooCommerce > Order Builder > PDF Layouts.
+4. Open an order from WooCommerce > Order Builder (or click Open in Order Builder on the classic Edit Order screen) to edit items, sections, and documents.
 5. Use Preview and Download in Document exports. To enable automatic attachments, configure Invoice emails and customer downloads under WooCommerce > Invoicing.
 
 == Frequently Asked Questions ==
@@ -104,6 +104,11 @@ Stripe terms: https://stripe.com/legal
 5. Preview and download buttons for each document.
 
 == Changelog ==
+
+= 1.8.0 =
+* Deprecate the legacy classic Edit Order Invoicing mode toggle and meta-boxes in favour of clean Open in Order Builder and Documents & PDF links while keeping classic inline item editing and Add custom item intact.
+* Move PDF layouts out of the standalone WooCommerce submenu into a native WPDS PDF Layouts tab inside WooCommerce > Order Builder with a DataViews layout manager and sidebar highlight integration.
+* Update the Playwright CI smoke check to verify classic Edit Order links and the WPDS Order Builder Documents & PDF workspace.
 
 = 1.7.0 =
 * Add the WooCommerce > Order Builder WPDS Admin UI screen (`alkamy-order-builder`) with a `DataViews` order list, scope filters, draft creation, inline order editor, terms presets, and WhatsApp/payment-link sharing.

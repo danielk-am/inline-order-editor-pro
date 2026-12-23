@@ -67,9 +67,10 @@ final class IOEFWP_Plugin {
 		}
 
 		$settings = array(
-			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-			'nonce'   => wp_create_nonce( IOEFWP_Discount::NONCE ),
-			'orderId' => $order->get_id(),
+			'ajaxUrl'           => admin_url( 'admin-ajax.php' ),
+			'nonce'             => wp_create_nonce( IOEFWP_Discount::NONCE ),
+			'orderId'           => $order->get_id(),
+			'canCreateProducts' => class_exists( 'Alkamy_Order_Enhancements', false ) && current_user_can( 'edit_products' ),
 		);
 
 		wp_enqueue_style( 'ioefwp-order', plugins_url( 'assets/css/pro.css', IOEFWP_PLUGIN_FILE ), array(), IOEFWP_VERSION );

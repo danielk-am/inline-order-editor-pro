@@ -10,10 +10,28 @@ final class Alkamy_Layout_Editor {
   add_action( 'admin_post_alkamy_document_brand', array( __CLASS__, 'save' ) );
   add_action( 'admin_post_alkamy_layout_sample', array( __CLASS__, 'sample' ) );
   add_filter( 'allowed_block_types_all', static function ( $allowed, $context ) { return isset( $context->post ) && 'alkamy_pdf_layout' === $context->post->post_type ? self::allowed_blocks() : $allowed; }, 10, 2 );
+  add_filter( 'parent_file', array( __CLASS__, 'highlight_parent_menu' ) );
+  add_filter( 'submenu_file', array( __CLASS__, 'highlight_submenu' ) );
+ }
+ /** Keep WooCommerce -> Order Builder highlighted while editing a PDF layout. */
+ public static function highlight_parent_menu( $parent_file ) {
+  $screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+  if ( $screen && 'alkamy_pdf_layout' === $screen->post_type ) {
+   return 'woocommerce';
+  }
+  return $parent_file;
+ }
+ /** Keep Order Builder (or Invoicing) highlighted while editing a PDF layout. */
+ public static function highlight_submenu( $submenu_file ) {
+  $screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+  if ( $screen && 'alkamy_pdf_layout' === $screen->post_type ) {
+   return class_exists( 'IOEFWP_Order_Builder_Admin', false ) ? 'alkamy-order-builder' : 'alkamy-invoicing';
+  }
+  return $submenu_file;
  }
  public static function register() {
   $caps = array_fill_keys( array( 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts', 'create_posts' ), 'manage_woocommerce' );
-  register_post_type( 'alkamy_pdf_layout', array( 'labels'=>array( 'name'=>__( 'PDF layouts', 'inline-order-editor-pro' ), 'singular_name'=>__( 'PDF layout', 'inline-order-editor-pro' ), 'add_new_item'=>__( 'Add PDF layout', 'inline-order-editor-pro' ), 'edit_item'=>__( 'Edit PDF layout', 'inline-order-editor-pro' ) ), 'public'=>false, 'show_ui'=>true, 'show_in_menu'=>'woocommerce', 'show_in_rest'=>true, 'supports'=>array( 'title', 'editor', 'revisions' ), 'capabilities'=>$caps, 'map_meta_cap'=>false, 'template'=>self::template() ) );
+  register_post_type( 'alkamy_pdf_layout', array( 'labels'=>array( 'name'=>__( 'PDF layouts', 'inline-order-editor-pro' ), 'singular_name'=>__( 'PDF layout', 'inline-order-editor-pro' ), 'add_new_item'=>__( 'Add PDF layout', 'inline-order-editor-pro' ), 'edit_item'=>__( 'Edit PDF layout', 'inline-order-editor-pro' ) ), 'public'=>false, 'show_ui'=>true, 'show_in_menu'=>false, 'show_in_rest'=>true, 'supports'=>array( 'title', 'editor', 'revisions' ), 'capabilities'=>$caps, 'map_meta_cap'=>false, 'template'=>self::template() ) );
   $base = plugins_url( 'blocks/document-part/', ALKAMY_INVOICING_FILE );
   wp_register_script( 'alkamy-document-edit', $base . 'edit.js', array( 'wp-element', 'wp-block-editor', 'wp-components', 'wp-server-side-render', 'wp-i18n' ), '1.2.1', true );
   wp_register_script( 'alkamy-document-save', $base . 'save.js', array(), '1.2.1', true );

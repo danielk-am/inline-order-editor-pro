@@ -17,9 +17,12 @@ try {
  await page.goto(base+(hpos?'/wp-admin/admin.php?page=wc-orders&action=edit&id='+id:'/wp-admin/post.php?post='+id+'&action=edit'));
  await page.locator('#order_data').waitFor();
  if(process.env.CI_PLUGIN_SLUG==='inline-order-editor-pro') {
-  await page.locator('#alkamy-export').waitFor();
-  await page.locator('#alkamy-sections').waitFor();
-  if(await page.locator('#alkamy-export [data-alkamy-action="local_pdf"]').count()<4) throw new Error('Missing PDF download controls');
+  await page.locator('a[href*="page=alkamy-order-builder"]').first().waitFor();
+  if(await page.locator('#alkamy-invoice-mode').count()!==0) throw new Error('Deprecated Invoicing mode toggle still rendered');
+  await page.goto(base+'/wp-admin/admin.php?page=alkamy-order-builder&order_id='+id+'&tab=documents');
+  await page.locator('.alkamy-doc-workspace').waitFor();
+  await page.locator('.alkamy-doc-export-row').first().waitFor();
+  if(await page.locator('.alkamy-doc-export-row__actions button[aria-label^="Download "]').count()<4) throw new Error('Missing PDF download controls');
  }
  for(const width of [1440,768,390]) {
   await page.setViewportSize({width,height:1100});

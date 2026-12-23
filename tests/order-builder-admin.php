@@ -28,6 +28,7 @@ $GLOBALS['ob_state'] = array(
 	'base_country'     => 'SG',
 	'prices_inc_tax'   => false,
 	'invoice_mode'     => false,
+	'posts'            => array(),
 );
 
 function ob_assert( $ok, $label ) {
@@ -103,6 +104,24 @@ function wp_die( $message = '', $title = '', $args = array() ) {
 }
 function wc_get_order( $id ) {
 	return $GLOBALS['ob_state']['orders'][ (int) $id ] ?? false;
+}
+function get_posts( $args = array() ) {
+	$type     = $args['post_type'] ?? '';
+	$statuses = isset( $args['post_status'] ) ? (array) $args['post_status'] : array( 'publish' );
+	$out      = array();
+	foreach ( $GLOBALS['ob_state']['posts'] as $post ) {
+		if ( '' !== $type && ( $post->post_type ?? '' ) !== $type ) {
+			continue;
+		}
+		if ( ! in_array( 'any', $statuses, true ) && ! in_array( $post->post_status ?? '', $statuses, true ) ) {
+			continue;
+		}
+		$out[] = $post;
+	}
+	return $out;
+}
+function get_edit_post_link( $id, $context = 'display' ) {
+	return 'https://store.test/wp-admin/post.php?post=' . (int) $id . '&action=edit';
 }
 function get_woocommerce_currency() { return 'SGD'; }
 function get_woocommerce_currency_symbol() { return 'S&#36;'; }
@@ -456,9 +475,12 @@ ob_assert(
 	'unauthorized order_id sets orderFound=false, activeTab=order, tabs=[], initialOrder=null, initialDocuments=null'
 );
 
-// 9. Alkamy_Order_Enhancements::header() renders link without duplicate from fallback hook.
+// 9. Alkamy_Order_Enhancements::header() renders clean Order Builder & Documents links without deprecated Invoicing mode.
 require_once dirname( __DIR__ ) . '/modules/invoicing/includes/class-alkamy-order-enhancements.php';
-$GLOBALS['ob_state']['caps'] = array( 'edit_shop_orders' => true );
+$GLOBALS['ob_state']['caps'] = array(
+	'edit_shop_orders'   => true,
+	'manage_woocommerce' => true,
+);
 ob_start();
 IOEFWP_Order_Builder_Admin::render_classic_order_link( $GLOBALS['ob_state']['orders'][25] );
 ob_assert( '' === ob_get_clean(), 'fallback classic Edit Order hook stays silent once Alkamy_Order_Enhancements is loaded' );
@@ -469,8 +491,20 @@ $enh_html = ob_get_clean();
 ob_assert(
 	false !== strpos( $enh_html, 'Open in Order Builder' )
 	&& false !== strpos( $enh_html, 'page=alkamy-order-builder&amp;order_id=25&amp;tab=order' )
-	&& false !== strpos( $enh_html, 'page=alkamy-invoicing' ),
-	'Alkamy_Order_Enhancements::header() renders Open in Order Builder link alongside Settings'
+	&& false !== strpos( $enh_html, 'Documents &amp; PDF' )
+	&& false !== strpos( $enh_html, 'page=alkamy-order-builder&amp;order_id=25&amp;tab=documents' )
+	&& false !== strpos( $enh_html, 'page=alkamy-invoicing' )
+	&& false === strpos( $enh_html, 'alkamy-invoice-mode' )
+	&& false === strpos( $enh_html, 'Invoicing mode' )
+	&& false === strpos( $enh_html, 'alkamy-custom-fields' ),
+	'Alkamy_Order_Enhancements::header() renders Order Builder & Documents links without deprecated Invoicing mode UI'
+);
+
+$GLOBALS['ob_state']['hooks'] = array();
+Alkamy_Order_Enhancements::init();
+ob_assert(
+	! empty( $GLOBALS['ob_state']['hooks']['wp_ajax_ioefw_add_item'] ),
+	'Alkamy_Order_Enhancements::init() keeps classic wp_ajax_ioefw_add_item Add custom item handler'
 );
 
 $GLOBALS['ob_state']['caps'] = array( 'manage_woocommerce' => true );
@@ -478,8 +512,46 @@ ob_start();
 Alkamy_Order_Enhancements::header( $GLOBALS['ob_state']['orders'][25] );
 $enh_no_cap_html = ob_get_clean();
 ob_assert(
-	false === strpos( $enh_no_cap_html, 'Open in Order Builder' ),
-	'Alkamy_Order_Enhancements::header() omits Open in Order Builder without edit_shop_orders'
+	false === strpos( $enh_no_cap_html, 'Open in Order Builder' )
+	&& false !== strpos( $enh_no_cap_html, 'Documents &amp; PDF' ),
+	'Alkamy_Order_Enhancements::header() omits Open in Order Builder without edit_shop_orders while keeping Documents & PDF for manage_woocommerce'
+);
+
+// 9b. Real Alkamy_Workspace deprecates mode_enabled() and skips legacy meta-box / AJAX hooks.
+$ws_script = <<<'PHP'
+define( 'ABSPATH', $argv[1] . '/' );
+define( 'ALKAMY_INVOICING_FILE', $argv[1] . '/modules/invoicing/invoicing.php' );
+$actions = array();
+$filters = array();
+function add_action( $h, $c, $p = 10, $a = 1 ) { $GLOBALS['actions'][ $h ] = true; }
+function add_filter( $h, $c, $p = 10, $a = 1 ) { $GLOBALS['filters'][ $h ] = true; }
+function get_current_user_id() { return 1; }
+function get_user_meta( $u, $k, $s = false ) { return '1'; }
+require $argv[1] . '/modules/invoicing/includes/class-alkamy-workspace.php';
+Alkamy_Workspace::init();
+echo json_encode( array(
+	'mode_enabled' => Alkamy_Workspace::mode_enabled(),
+	'has_ajax'     => ! empty( $actions['wp_ajax_alkamy_invoice_mode'] ),
+	'has_boxes'    => ! empty( $actions['add_meta_boxes'] ),
+	'has_save'     => ! empty( $actions['woocommerce_process_shop_order_meta'] ),
+	'has_terms'    => ! empty( $filters['ioefw_order_terms'] ),
+	'has_saved'    => ! empty( $actions['ioefw_terms_saved'] ),
+) );
+PHP;
+$ws_out = array();
+$ws_rc  = 0;
+exec( escapeshellarg( PHP_BINARY ) . ' -r ' . escapeshellarg( $ws_script ) . ' ' . escapeshellarg( dirname( __DIR__ ) ), $ws_out, $ws_rc );
+$ws_data = json_decode( implode( "\n", $ws_out ), true );
+ob_assert(
+	0 === $ws_rc
+	&& is_array( $ws_data )
+	&& false === $ws_data['mode_enabled']
+	&& false === $ws_data['has_ajax']
+	&& false === $ws_data['has_boxes']
+	&& false === $ws_data['has_save']
+	&& true === $ws_data['has_terms']
+	&& true === $ws_data['has_saved'],
+	'Alkamy_Workspace::mode_enabled() returns false and init() skips deprecated classic meta-box/AJAX hooks while preserving terms sync'
 );
 
 // 10. Verify Alkamy_Admin::handle() return_to=order_builder redirects to IOEFWP_Order_Builder_Admin::url(25, 'documents').
@@ -521,6 +593,103 @@ $redirect_line = implode( "\n", $out );
 ob_assert(
 	0 === $rc && 'REDIRECT:' . $expected_redirect === $redirect_line,
 	'Alkamy_Admin::handle() return_to=order_builder redirects to IOEFWP_Order_Builder_Admin::url(25, documents)'
+);
+
+// 11. List mode PDF Layouts tab routing, hydration, and capability gating.
+ob_assert(
+	'https://store.test/wp-admin/admin.php?page=alkamy-order-builder&tab=layouts' === IOEFWP_Order_Builder_Admin::url( 0, 'layouts' ),
+	'url(0, layouts) appends tab=layouts for list mode'
+);
+
+$GLOBALS['ob_state']['posts'] = array(
+	(object) array(
+		'ID'            => 31,
+		'post_type'     => 'alkamy_pdf_layout',
+		'post_status'   => 'publish',
+		'post_title'    => 'Corporate Invoice',
+		'post_modified' => '2026-12-23 12:00:00',
+	),
+	(object) array(
+		'ID'            => 32,
+		'post_type'     => 'alkamy_pdf_layout',
+		'post_status'   => 'draft',
+		'post_title'    => 'Draft Packing Slip',
+		'post_modified' => '2026-12-22 09:30:00',
+	),
+);
+$GLOBALS['ob_state']['options']['alkamy_layout_templates'] = array(
+	'invoice'      => 31,
+	'quotation'    => 31,
+	'packing_slip' => 32,
+);
+
+$_GET                        = array();
+$GLOBALS['ob_state']['caps'] = array(
+	'edit_shop_orders'   => true,
+	'manage_woocommerce' => true,
+	'edit_post'          => true,
+);
+$list_orders_boot = IOEFWP_Order_Builder_Admin::boot_payload();
+ob_assert(
+	'list' === $list_orders_boot['mode']
+	&& 'orders' === ( $list_orders_boot['listTab'] ?? '' )
+	&& 2 === count( $list_orders_boot['listTabs'] ?? array() )
+	&& 'orders' === ( $list_orders_boot['listTabs'][0]['slug'] ?? '' )
+	&& 'layouts' === ( $list_orders_boot['listTabs'][1]['slug'] ?? '' )
+	&& array() === ( $list_orders_boot['pdfLayouts'] ?? null ),
+	'list mode with manage_woocommerce exposes Orders and PDF Layouts tabs and skips pdfLayouts on orders tab'
+);
+
+$_GET['tab']       = 'layouts';
+$list_layouts_boot = IOEFWP_Order_Builder_Admin::boot_payload();
+$first_layout      = $list_layouts_boot['pdfLayouts'][0] ?? array();
+$second_layout     = $list_layouts_boot['pdfLayouts'][1] ?? array();
+ob_assert(
+	'layouts' === ( $list_layouts_boot['listTab'] ?? '' )
+	&& 'https://store.test/wp-admin/post-new.php?post_type=alkamy_pdf_layout' === ( $list_layouts_boot['newLayoutUrl'] ?? '' )
+	&& 'https://store.test/wp-admin/edit.php?post_type=alkamy_pdf_layout' === ( $list_layouts_boot['classicLayoutsUrl'] ?? '' )
+	&& 2 === count( $list_layouts_boot['pdfLayouts'] ?? array() )
+	&& 31 === ( $first_layout['id'] ?? 0 )
+	&& 'Corporate Invoice' === ( $first_layout['title'] ?? '' )
+	&& 'publish' === ( $first_layout['status'] ?? '' )
+	&& array( 'Invoice', 'Quotation' ) === ( $first_layout['assignedTo'] ?? array() )
+	&& 32 === ( $second_layout['id'] ?? 0 )
+	&& array() === ( $second_layout['assignedTo'] ?? null )
+	&& false !== strpos( (string) ( $first_layout['sampleUrl'] ?? '' ), 'action=alkamy_layout_sample' )
+	&& false !== strpos( (string) ( $first_layout['sampleUrl'] ?? '' ), 'layout_id=31' )
+	&& false !== strpos( (string) ( $first_layout['sampleUrl'] ?? '' ), '_wpnonce=' )
+	&& false === strpos( (string) ( $first_layout['sampleUrl'] ?? '' ), '&amp;' ),
+	'list mode tab=layouts hydrates pdfLayouts with published assignedTo labels only and raw unescaped sampleUrl'
+);
+
+// 12. Classic Edit Order keeps Pro custom_product suggestion listener and float-clearing layout CSS.
+$pro_order_js  = (string) file_get_contents( dirname( __DIR__ ) . '/assets/js/pro-order.js' );
+$pro_plugin    = (string) file_get_contents( dirname( __DIR__ ) . '/includes/class-ioefwp-plugin.php' );
+$pro_order_css = (string) file_get_contents( dirname( __DIR__ ) . '/assets/css/pro.css' );
+ob_assert(
+	false !== strpos( $pro_order_js, 'ioefw:suggestions' )
+	&& false !== strpos( $pro_order_js, 'custom_product' )
+	&& false !== strpos( $pro_plugin, 'canCreateProducts' ),
+	'classic Edit Order retains Pro custom_product suggestion listener in pro-order.js gated by canCreateProducts'
+);
+ob_assert(
+	false !== strpos( $pro_order_css, '.alkamy-mode-controls' )
+	&& false !== strpos( $pro_order_css, 'clear: both' )
+	&& false === strpos( $enh_html, 'style=' ),
+	'classic Edit Order action bar clears WooCommerce floated columns via pro.css without inline style'
+);
+
+$GLOBALS['ob_state']['caps'] = array(
+	'edit_shop_orders'   => true,
+	'manage_woocommerce' => false,
+);
+$list_no_inv_boot = IOEFWP_Order_Builder_Admin::boot_payload();
+ob_assert(
+	'orders' === ( $list_no_inv_boot['listTab'] ?? '' )
+	&& array() === ( $list_no_inv_boot['listTabs'] ?? null )
+	&& array() === ( $list_no_inv_boot['pdfLayouts'] ?? null )
+	&& '' === ( $list_no_inv_boot['newLayoutUrl'] ?? null ),
+	'list mode tab=layouts without manage_woocommerce forces listTab=orders and omits listTabs and pdfLayouts'
 );
 
 echo "All order-builder-admin tests passed.\n";
