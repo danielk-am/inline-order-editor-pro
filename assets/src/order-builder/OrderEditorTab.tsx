@@ -1318,7 +1318,7 @@ export function OrderEditorTab( {
 							/>
 							<Button
 								size="compact"
-								variant="primary"
+								variant={ customerDirty ? 'primary' : 'secondary' }
 								type="submit"
 								disabled={ customerDisabled || ! customerDirty }
 								isBusy={ savingCustomer }
@@ -2017,7 +2017,7 @@ export function OrderEditorTab( {
 							) }
 							<Button
 								size="compact"
-								variant="primary"
+								variant={ termsDirty ? 'primary' : 'secondary' }
 								disabled={ disabled || savingTerms || ! termsDirty }
 								isBusy={ savingTerms }
 								onClick={ () => {

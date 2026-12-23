@@ -148,6 +148,26 @@ body.woocommerce_page_alkamy-order-builder {
 		margin-bottom: 0;
 	}
 
+	// @wordpress/admin-ui Page assumes a full-screen shell without #wpadminbar:
+	// its header uses `position: sticky; inset-block-start: 0` (which slides under
+	// the 32px wp-admin bar on scroll) and its content sets `overflow: auto`
+	// (which clips sticky right-hand panes). Let wp-admin own vertical scrolling.
+	[class*='__page'] {
+		height: auto;
+		min-height: 0;
+		flex: 1 0 auto;
+
+		> [class*='__header'] {
+			position: static;
+			inset-block-start: auto;
+			z-index: auto;
+		}
+
+		> [class*='__content'] {
+			overflow: visible;
+		}
+	}
+
 	.alkamy-inv-shell {
 		display: flex;
 		flex-direction: column;
@@ -744,7 +764,6 @@ body.woocommerce_page_alkamy-order-builder {
 		display: grid;
 		grid-template-columns: minmax( 0, 1fr ) minmax( 360px, 46% );
 		align-items: start;
-		border-top: 1px solid var( --wpds-color-stroke-surface-neutral-weak, #f0f0f0 );
 		background: var( --wpds-color-background-surface-neutral-strong, #ffffff );
 		flex: 1 0 auto;
 
@@ -929,7 +948,7 @@ body.woocommerce_page_alkamy-order-builder {
 
 	.alkamy-doc-preview {
 		position: sticky;
-		top: 32px;
+		top: 48px;
 		padding: 0 var( --wpds-dimension-padding-2xl, 24px ) var( --wpds-dimension-padding-2xl, 24px );
 		border-left: 1px solid var( --wpds-color-stroke-surface-neutral-weak, #f0f0f0 );
 		background: var( --wpds-color-background-surface-neutral-strong, #ffffff );
@@ -1133,7 +1152,6 @@ body.woocommerce_page_alkamy-order-builder {
 		display: grid;
 		grid-template-columns: minmax( 0, 1fr ) 360px;
 		align-items: start;
-		border-top: 1px solid var( --wpds-color-stroke-surface-neutral-weak, #f0f0f0 );
 		background: var( --wpds-color-background-surface-neutral-strong, #ffffff );
 		flex: 1 0 auto;
 
@@ -1411,7 +1429,7 @@ body.woocommerce_page_alkamy-order-builder {
 
 	.alkamy-ob-summary {
 		position: sticky;
-		top: 32px;
+		top: 48px;
 		padding: 0 var( --wpds-dimension-padding-2xl, 24px ) var( --wpds-dimension-padding-2xl, 24px );
 		border-left: 1px solid var( --wpds-color-stroke-surface-neutral-weak, #f0f0f0 );
 		background: var( --wpds-color-background-surface-neutral-strong, #ffffff );

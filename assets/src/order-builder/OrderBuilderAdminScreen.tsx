@@ -331,6 +331,18 @@ export function OrderBuilderAdminScreen( {
 		if ( ! isOrderMode ) {
 			return (
 				<div className="alkamy-inv-header-actions">
+					<Button
+						size="compact"
+						variant="primary"
+						icon={ plus }
+						isBusy={ isCreating }
+						disabled={ isCreating }
+						onClick={ () => {
+							void handleNewOrder();
+						} }
+					>
+						{ __( 'New order', 'inline-order-editor-pro' ) }
+					</Button>
 					<DropdownMenu
 						icon={ moreVertical }
 						label={ __( 'More actions', 'inline-order-editor-pro' ) }
@@ -361,18 +373,6 @@ export function OrderBuilderAdminScreen( {
 							</MenuGroup>
 						) }
 					</DropdownMenu>
-					<Button
-						size="compact"
-						variant="primary"
-						icon={ plus }
-						isBusy={ isCreating }
-						disabled={ isCreating }
-						onClick={ () => {
-							void handleNewOrder();
-						} }
-					>
-						{ __( 'New order', 'inline-order-editor-pro' ) }
-					</Button>
 				</div>
 			);
 		}
@@ -459,7 +459,6 @@ export function OrderBuilderAdminScreen( {
 						{ __( 'Unsaved changes', 'inline-order-editor-pro' ) }
 					</span>
 				) }
-				{ overflowMenu }
 				{ showDocuments ? (
 					<Button
 						size="compact"
@@ -486,6 +485,7 @@ export function OrderBuilderAdminScreen( {
 						{ __( 'New order', 'inline-order-editor-pro' ) }
 					</Button>
 				) }
+				{ overflowMenu }
 			</div>
 		);
 	}, [

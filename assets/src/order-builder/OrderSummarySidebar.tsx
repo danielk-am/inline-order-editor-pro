@@ -261,7 +261,7 @@ export function OrderSummarySidebar( {
 				<div className="alkamy-ob-summary__actions">
 					<Button
 						size="compact"
-						variant="primary"
+						variant={ readiness.ready && order.payUrl ? 'primary' : 'secondary' }
 						icon={ copy }
 						disabled={ ! readiness.ready || ! order.payUrl }
 						onClick={ () => {

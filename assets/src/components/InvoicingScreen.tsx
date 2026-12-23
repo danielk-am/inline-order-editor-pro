@@ -302,6 +302,15 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 							{ __( 'Unsaved changes', 'inline-order-editor-pro' ) }
 						</span>
 					) }
+					<Button
+						size="compact"
+						variant="primary"
+						disabled={ ! isDirty || isSaving }
+						isBusy={ isSaving }
+						onClick={ handleSaveClick }
+					>
+						{ __( 'Save documents', 'inline-order-editor-pro' ) }
+					</Button>
 					<DropdownMenu
 						icon={ moreVertical }
 						label={ __( 'More actions', 'inline-order-editor-pro' ) }
@@ -342,15 +351,6 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 							</MenuGroup>
 						) }
 					</DropdownMenu>
-					<Button
-						size="compact"
-						variant="primary"
-						disabled={ ! isDirty || isSaving }
-						isBusy={ isSaving }
-						onClick={ handleSaveClick }
-					>
-						{ __( 'Save documents', 'inline-order-editor-pro' ) }
-					</Button>
 				</div>
 			);
 		}
