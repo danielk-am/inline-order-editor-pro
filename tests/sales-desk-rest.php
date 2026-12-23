@@ -462,7 +462,7 @@ class WC_Order {
 		return in_array( $this->status, array( 'pending', 'on-hold', 'auto-draft' ), true );
 	}
 	public function needs_payment() {
-		return 'pending' === $this->status;
+		return 'pending' === $this->status && ! $this->paid && $this->get_total() > 0;
 	}
 	public function is_paid() {
 		return $this->paid;
@@ -918,7 +918,7 @@ rest_assert(
 	&& has_no_store( $res )
 	&& 'pending' === ( $data['status'] ?? '' )
 	&& 'alkamy-sales-desk' === ( $data['createdVia'] ?? '' )
-	&& true === ( $data['payable'] ?? false )
+	&& false === ( $data['payable'] ?? true )
 	&& true === ( $data['editable'] ?? false )
 	&& 'Payment due within 7 days.' === ( $data['terms'] ?? '' )
 	&& isset( $data['hash'], $data['customer'], $data['shipping'], $data['shippingSameAsBilling'], $data['items'], $data['totals'], $data['payUrl'], $data['adminEditUrl'], $data['invoicingUrl'] ),
@@ -1043,6 +1043,80 @@ rest_assert(
 	&& 'MY' === ( $GLOBALS['test_state']['last_tax_args']['country'] ?? '' ),
 	'POST /customer links customer_id when linkCustomer=true and preserves separate shipping address'
 );
+
+// String "false" for shippingSameAsBilling must NOT coerce to true or overwrite shipping.
+$res  = dispatch(
+	'alkamy-order-editor/v1/orders/(?P<id>\d+)/customer',
+	'POST',
+	array(
+		'customerId'            => 7,
+		'linkCustomer'          => true,
+		'shippingSameAsBilling' => 'false',
+		'customer'              => array(
+			'firstName' => 'Jane',
+			'lastName'  => 'Tan',
+			'email'     => 'jane@example.test',
+			'phone'     => '9123 4567',
+			'address1'  => '10 Marina Blvd',
+			'city'      => 'Singapore',
+			'postcode'  => '018983',
+			'country'   => 'SG',
+		),
+	),
+	array( 'id' => $order_id )
+);
+$ord = wc_get_order( $order_id );
+rest_assert(
+	200 === $res->get_status()
+	&& false === ( $res->get_data()['shippingSameAsBilling'] ?? true )
+	&& '88 Orchard Rd' === $ord->get_shipping_address_1()
+	&& 'MY' === $ord->get_shipping_country(),
+	'POST /customer treats string "false" shippingSameAsBilling as false and preserves existing shipping'
+);
+
+// Omitting shippingSameAsBilling must preserve existing separate shipping address.
+$res  = dispatch(
+	'alkamy-order-editor/v1/orders/(?P<id>\d+)/customer',
+	'POST',
+	array(
+		'customerId'   => 7,
+		'linkCustomer' => true,
+		'customer'     => array(
+			'firstName' => 'Jane',
+			'lastName'  => 'Tan',
+			'email'     => 'jane@example.test',
+			'phone'     => '9999 8888',
+			'address1'  => '10 Marina Blvd',
+			'city'      => 'Singapore',
+			'postcode'  => '018983',
+			'country'   => 'SG',
+		),
+	),
+	array( 'id' => $order_id )
+);
+$ord = wc_get_order( $order_id );
+rest_assert(
+	200 === $res->get_status()
+	&& '9999 8888' === $ord->get_billing_phone()
+	&& false === ( $res->get_data()['shippingSameAsBilling'] ?? true )
+	&& '88 Orchard Rd' === $ord->get_shipping_address_1()
+	&& 'MY' === $ord->get_shipping_country(),
+	'POST /customer preserves existing separate shipping address when shippingSameAsBilling is omitted'
+);
+
+// Invalid non-boolean shippingSameAsBilling returns 400 without mutating shipping.
+$res = dispatch(
+	'alkamy-order-editor/v1/orders/(?P<id>\d+)/customer',
+	'POST',
+	array(
+		'shippingSameAsBilling' => 'maybe',
+		'customer'              => array(
+			'email' => 'jane@example.test',
+		),
+	),
+	array( 'id' => $order_id )
+);
+rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'POST /customer rejects non-boolean shippingSameAsBilling with 400' );
 
 // Reject invalid email on customer save.
 $res = dispatch(
@@ -1246,6 +1320,28 @@ rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'POST /send-inv
 
 $res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)/send-invoice', 'POST', array(), array( 'id' => 11 ) );
 rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'POST /send-invoice rejects non-pending order with 400' );
+
+// Fully-discounted $0.00 pending order does not need payment -> reject 400.
+$zero_ord = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-sales-desk' ) );
+$zero_ord->set_address( array( 'email' => 'zero@example.test' ), 'billing' );
+$zero_ord->add_product( $GLOBALS['test_state']['products'][201], 1 );
+IOEFWP_Discount::add( $zero_ord, '100%', 'Comp' );
+$zero_ord->save();
+$res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)/send-invoice', 'POST', array(), array( 'id' => $zero_ord->get_id() ) );
+rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'POST /send-invoice rejects $0.00 fully-discounted pending order with 400' );
+
+// Paid pending order does not need payment -> reject 400.
+$paid_pending = wc_create_order( array( 'status' => 'pending', 'created_via' => 'alkamy-sales-desk' ) );
+$paid_pending->set_address( array( 'email' => 'paid@example.test' ), 'billing' );
+$paid_pending->add_product( $GLOBALS['test_state']['products'][201], 1 );
+$paid_pending->paid = true;
+$paid_pending->save();
+$res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)/send-invoice', 'POST', array(), array( 'id' => $paid_pending->get_id() ) );
+rest_assert( 400 === $res->get_status() && has_no_store( $res ), 'POST /send-invoice rejects paid pending order with 400' );
+
+// Verify payable=true on non-empty unpaid pending order with total > 0.
+$payable_res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)', 'GET', array(), array( 'id' => $order_id ) );
+rest_assert( true === ( $payable_res->get_data()['payable'] ?? false ), 'GET /orders/{id} sets payable=true on non-empty unpaid pending order' );
 
 $res = dispatch( 'alkamy-order-editor/v1/orders/(?P<id>\d+)/send-invoice', 'POST', array(), array( 'id' => $order_id ) );
 rest_assert(

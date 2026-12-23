@@ -408,9 +408,21 @@ final class IOEFWP_Sales_Desk_Rest {
 
 		$order->set_address( $billing, 'billing' );
 
-		$shipping_same = array_key_exists( 'shippingSameAsBilling', $data ) ? (bool) $data['shippingSameAsBilling'] : true;
+		$has_shipping_flag = array_key_exists( 'shippingSameAsBilling', $data );
+		$shipping_same     = null;
 
-		if ( $shipping_same ) {
+		if ( $has_shipping_flag ) {
+			$shipping_same = self::parse_strict_bool( $data['shippingSameAsBilling'] );
+			if ( null === $shipping_same ) {
+				return self::error_response(
+					'ioefw_invalid_shipping_flag',
+					__( 'shippingSameAsBilling must be a boolean value.', 'inline-order-editor-pro' ),
+					400
+				);
+			}
+		}
+
+		if ( true === $shipping_same ) {
 			$shipping = array(
 				'first_name' => $billing['first_name'],
 				'last_name'  => $billing['last_name'],
@@ -421,8 +433,9 @@ final class IOEFWP_Sales_Desk_Rest {
 				'postcode'   => $billing['postcode'],
 				'country'    => $billing['country'],
 			);
-		} else {
-			$shipping_in = isset( $data['shipping'] ) && is_array( $data['shipping'] ) ? $data['shipping'] : array();
+			$order->set_address( $shipping, 'shipping' );
+		} elseif ( isset( $data['shipping'] ) && is_array( $data['shipping'] ) ) {
+			$shipping_in = $data['shipping'];
 			$shipping    = array(
 				'first_name' => self::clean_text_field( $shipping_in, 'firstName' ),
 				'last_name'  => self::clean_text_field( $shipping_in, 'lastName' ),
@@ -433,9 +446,9 @@ final class IOEFWP_Sales_Desk_Rest {
 				'postcode'   => self::clean_text_field( $shipping_in, 'postcode' ),
 				'country'    => wc_strtoupper( self::clean_text_field( $shipping_in, 'country' ) ),
 			);
+			$order->set_address( $shipping, 'shipping' );
 		}
-
-		$order->set_address( $shipping, 'shipping' );
+		// When shippingSameAsBilling is omitted or false without a shipping payload, preserve existing shipping.
 		$order->save();
 
 		IOEFW_Orders::settle( $order, array(), self::tax_args_for_order( $order ) );
@@ -691,6 +704,16 @@ final class IOEFWP_Sales_Desk_Rest {
 			return self::error_response(
 				'ioefw_empty_order',
 				__( 'Add at least one item before sending the payment link.', 'inline-order-editor-pro' ),
+				400
+			);
+		}
+
+		$is_paid = ( is_callable( array( $order, 'is_paid' ) ) && $order->is_paid() )
+			|| ( is_callable( array( $order, 'get_date_paid' ) ) && $order->get_date_paid() );
+		if ( $is_paid || ! $order->needs_payment() ) {
+			return self::error_response(
+				'ioefw_not_payable',
+				__( 'This order does not need payment and cannot send a payment link email.', 'inline-order-editor-pro' ),
 				400
 			);
 		}
@@ -1202,6 +1225,31 @@ final class IOEFWP_Sales_Desk_Rest {
 			}
 		}
 		return array();
+	}
+
+	/**
+	 * Strictly parses a boolean flag from JSON/query payloads without PHP's (bool) "false" trap.
+	 *
+	 * @param mixed $value Raw input value.
+	 * @return bool|null Boolean when valid, null otherwise.
+	 */
+	private static function parse_strict_bool( $value ) {
+		if ( is_bool( $value ) ) {
+			return $value;
+		}
+		if ( 1 === $value || 0 === $value ) {
+			return 1 === $value;
+		}
+		if ( is_string( $value ) ) {
+			$lower = strtolower( trim( $value ) );
+			if ( 'true' === $lower || '1' === $lower ) {
+				return true;
+			}
+			if ( 'false' === $lower || '0' === $lower ) {
+				return false;
+			}
+		}
+		return null;
 	}
 
 	/**
