@@ -456,9 +456,12 @@ ob_assert(
 	'unauthorized order_id sets orderFound=false, activeTab=order, tabs=[], initialOrder=null, initialDocuments=null'
 );
 
-// 9. Alkamy_Order_Enhancements::header() renders link without duplicate from fallback hook.
+// 9. Alkamy_Order_Enhancements::header() renders clean Order Builder & Documents links without deprecated Invoicing mode.
 require_once dirname( __DIR__ ) . '/modules/invoicing/includes/class-alkamy-order-enhancements.php';
-$GLOBALS['ob_state']['caps'] = array( 'edit_shop_orders' => true );
+$GLOBALS['ob_state']['caps'] = array(
+	'edit_shop_orders'   => true,
+	'manage_woocommerce' => true,
+);
 ob_start();
 IOEFWP_Order_Builder_Admin::render_classic_order_link( $GLOBALS['ob_state']['orders'][25] );
 ob_assert( '' === ob_get_clean(), 'fallback classic Edit Order hook stays silent once Alkamy_Order_Enhancements is loaded' );
@@ -469,8 +472,20 @@ $enh_html = ob_get_clean();
 ob_assert(
 	false !== strpos( $enh_html, 'Open in Order Builder' )
 	&& false !== strpos( $enh_html, 'page=alkamy-order-builder&amp;order_id=25&amp;tab=order' )
-	&& false !== strpos( $enh_html, 'page=alkamy-invoicing' ),
-	'Alkamy_Order_Enhancements::header() renders Open in Order Builder link alongside Settings'
+	&& false !== strpos( $enh_html, 'Documents &amp; PDF' )
+	&& false !== strpos( $enh_html, 'page=alkamy-order-builder&amp;order_id=25&amp;tab=documents' )
+	&& false !== strpos( $enh_html, 'page=alkamy-invoicing' )
+	&& false === strpos( $enh_html, 'alkamy-invoice-mode' )
+	&& false === strpos( $enh_html, 'Invoicing mode' )
+	&& false === strpos( $enh_html, 'alkamy-custom-fields' ),
+	'Alkamy_Order_Enhancements::header() renders Order Builder & Documents links without deprecated Invoicing mode UI'
+);
+
+$GLOBALS['ob_state']['hooks'] = array();
+Alkamy_Order_Enhancements::init();
+ob_assert(
+	! empty( $GLOBALS['ob_state']['hooks']['wp_ajax_ioefw_add_item'] ),
+	'Alkamy_Order_Enhancements::init() keeps classic wp_ajax_ioefw_add_item Add custom item handler'
 );
 
 $GLOBALS['ob_state']['caps'] = array( 'manage_woocommerce' => true );
@@ -478,8 +493,46 @@ ob_start();
 Alkamy_Order_Enhancements::header( $GLOBALS['ob_state']['orders'][25] );
 $enh_no_cap_html = ob_get_clean();
 ob_assert(
-	false === strpos( $enh_no_cap_html, 'Open in Order Builder' ),
-	'Alkamy_Order_Enhancements::header() omits Open in Order Builder without edit_shop_orders'
+	false === strpos( $enh_no_cap_html, 'Open in Order Builder' )
+	&& false !== strpos( $enh_no_cap_html, 'Documents &amp; PDF' ),
+	'Alkamy_Order_Enhancements::header() omits Open in Order Builder without edit_shop_orders while keeping Documents & PDF for manage_woocommerce'
+);
+
+// 9b. Real Alkamy_Workspace deprecates mode_enabled() and skips legacy meta-box / AJAX hooks.
+$ws_script = <<<'PHP'
+define( 'ABSPATH', $argv[1] . '/' );
+define( 'ALKAMY_INVOICING_FILE', $argv[1] . '/modules/invoicing/invoicing.php' );
+$actions = array();
+$filters = array();
+function add_action( $h, $c, $p = 10, $a = 1 ) { $GLOBALS['actions'][ $h ] = true; }
+function add_filter( $h, $c, $p = 10, $a = 1 ) { $GLOBALS['filters'][ $h ] = true; }
+function get_current_user_id() { return 1; }
+function get_user_meta( $u, $k, $s = false ) { return '1'; }
+require $argv[1] . '/modules/invoicing/includes/class-alkamy-workspace.php';
+Alkamy_Workspace::init();
+echo json_encode( array(
+	'mode_enabled' => Alkamy_Workspace::mode_enabled(),
+	'has_ajax'     => ! empty( $actions['wp_ajax_alkamy_invoice_mode'] ),
+	'has_boxes'    => ! empty( $actions['add_meta_boxes'] ),
+	'has_save'     => ! empty( $actions['woocommerce_process_shop_order_meta'] ),
+	'has_terms'    => ! empty( $filters['ioefw_order_terms'] ),
+	'has_saved'    => ! empty( $actions['ioefw_terms_saved'] ),
+) );
+PHP;
+$ws_out = array();
+$ws_rc  = 0;
+exec( escapeshellarg( PHP_BINARY ) . ' -r ' . escapeshellarg( $ws_script ) . ' ' . escapeshellarg( dirname( __DIR__ ) ), $ws_out, $ws_rc );
+$ws_data = json_decode( implode( "\n", $ws_out ), true );
+ob_assert(
+	0 === $ws_rc
+	&& is_array( $ws_data )
+	&& false === $ws_data['mode_enabled']
+	&& false === $ws_data['has_ajax']
+	&& false === $ws_data['has_boxes']
+	&& false === $ws_data['has_save']
+	&& true === $ws_data['has_terms']
+	&& true === $ws_data['has_saved'],
+	'Alkamy_Workspace::mode_enabled() returns false and init() skips deprecated classic meta-box/AJAX hooks while preserving terms sync'
 );
 
 // 10. Verify Alkamy_Admin::handle() return_to=order_builder redirects to IOEFWP_Order_Builder_Admin::url(25, 'documents').

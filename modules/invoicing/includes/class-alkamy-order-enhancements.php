@@ -17,16 +17,31 @@ final class Alkamy_Order_Enhancements {
   return $result;
  }
  public static function header( $order ) {
-  $order_builder_link = '';
-  if ( class_exists( 'IOEFWP_Order_Builder_Admin', false ) && method_exists( 'IOEFWP_Order_Builder_Admin', 'url' ) && current_user_can( 'edit_shop_orders' ) && is_object( $order ) && method_exists( $order, 'get_id' ) && (int) $order->get_id() > 0 ) {
-   $order_builder_link = '<a href="' . esc_url( IOEFWP_Order_Builder_Admin::url( (int) $order->get_id(), 'order' ) ) . '">' . esc_html__( 'Open in Order Builder', 'inline-order-editor-pro' ) . '</a> ';
+  $order_id = is_object( $order ) && method_exists( $order, 'get_id' ) ? (int) $order->get_id() : 0;
+  if ( $order_id <= 0 ) {
+   return;
   }
-  echo '<div class="alkamy-mode-controls"><div class="alkamy-mode-toggle" id="alkamy-invoice-mode-control" data-enabled="' . (Alkamy_Workspace::mode_enabled() ? '1' : '0') . '" data-label="' . esc_attr__('Invoicing mode','inline-order-editor-pro') . '" data-endpoint="' . esc_url(admin_url('admin-ajax.php')) . '" data-nonce="' . esc_attr(wp_create_nonce('alkamy_invoice_mode')) . '"><label><input type="checkbox" role="switch" id="alkamy-invoice-mode" ' . checked(Alkamy_Workspace::mode_enabled(),true,false) . '> ' . esc_html__('Invoicing mode','inline-order-editor-pro') . '</label></div><span class="alkamy-mode-status" role="status"></span><div class="alkamy-order-links">' . $order_builder_link . '<a href="' . esc_url(Alkamy_Admin::url()) . '" target="_blank" rel="noopener" title="' . esc_attr__('Invoicing settings (opens in a new tab)','inline-order-editor-pro') . '">' . esc_html__('Settings','inline-order-editor-pro') . ' <span aria-hidden="true">↗</span></a></div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $order_builder_link is escaped with esc_url() and esc_html__().
 
-  if ( ! Alkamy_Workspace::mode_enabled() ) { return; }
-  $same = $order->meta_exists( '_alkamy_shipping_same_billing' ) ? (bool) $order->get_meta( '_alkamy_shipping_same_billing' ) : ! $order->get_shipping_address_1();
-  echo '<input type="hidden" name="alkamy_shipping_same_saved" value="' . ( $same ? '1' : '0' ) . '"><input type="hidden" name="alkamy_shipping_toggle_present" value="1">';
-  self::fields( $order );
+  $links      = array();
+  $has_builder = class_exists( 'IOEFWP_Order_Builder_Admin', false ) && method_exists( 'IOEFWP_Order_Builder_Admin', 'url' );
+
+  if ( $has_builder && current_user_can( 'edit_shop_orders' ) ) {
+   $links[] = '<a class="button button-primary" href="' . esc_url( IOEFWP_Order_Builder_Admin::url( $order_id, 'order' ) ) . '">' . esc_html__( 'Open in Order Builder', 'inline-order-editor-pro' ) . '</a>';
+  }
+
+  if ( current_user_can( 'manage_woocommerce' ) ) {
+   $docs_url = $has_builder && current_user_can( 'edit_shop_orders' )
+    ? IOEFWP_Order_Builder_Admin::url( $order_id, 'documents' )
+    : Alkamy_Admin::url( $order_id );
+   $links[]  = '<a class="button" href="' . esc_url( $docs_url ) . '">' . esc_html__( 'Documents & PDF', 'inline-order-editor-pro' ) . '</a>';
+   $links[]  = '<a href="' . esc_url( Alkamy_Admin::url() ) . '" target="_blank" rel="noopener" title="' . esc_attr__( 'Invoicing settings (opens in a new tab)', 'inline-order-editor-pro' ) . '">' . esc_html__( 'Invoicing settings', 'inline-order-editor-pro' ) . ' <span aria-hidden="true">↗</span></a>';
+  }
+
+  if ( ! $links ) {
+   return;
+  }
+
+  echo '<div class="alkamy-mode-controls" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0;">' . implode( ' ', $links ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Every link is individually escaped with esc_url(), esc_attr__(), and esc_html__().
  }
  public static function shipping_choice( $order, $same ) {
   $order->update_meta_data( '_alkamy_shipping_same_billing', $same ? '1' : '0' );
