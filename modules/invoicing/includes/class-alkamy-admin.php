@@ -321,7 +321,7 @@ final class Alkamy_Admin {
   $notice = get_transient( 'alkamy_notice_' . get_current_user_id() );
   if ( $notice ) { delete_transient( 'alkamy_notice_' . get_current_user_id() ); echo '<div class="notice notice-info alkamy-inv-server-notice"><p>' . esc_html( $notice ) . '</p></div>'; }
   if ( $id > 0 && ( ! $order || ! current_user_can( 'edit_shop_order', $id ) ) ) {
-   echo '<p>' . esc_html__( 'Order not found or inaccessible.', 'inline-order-editor-pro' ) . '</p>';
+   echo '<noscript><p>' . esc_html__( 'Order not found or inaccessible.', 'inline-order-editor-pro' ) . '</p></noscript>';
   } elseif ( 0 === $id && 'payments' === $active_tab ) {
    if ( class_exists( 'Alkamy_Direct_Distribution', false ) ) {
     Alkamy_Direct_Distribution::render();

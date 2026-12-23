@@ -402,6 +402,15 @@ tabs_assert(
 	'Alkamy_Workspace::page() method remains intact'
 );
 
+$_GET['order_id'] = 999;
+ob_start();
+Alkamy_Admin::page();
+$missing_order_html = ob_get_clean();
+tabs_assert(
+	false !== strpos( $missing_order_html, '<noscript><p>Order not found or inaccessible.</p></noscript>' ),
+	'missing order mode wraps fallback error message in <noscript>'
+);
+
 // 8. Direct distribution class on US store shows payments tab and invokes render().
 $GLOBALS['base_country'] = 'US';
 unset( $_GET['order_id'] );

@@ -549,7 +549,7 @@ final class Alkamy_Rest {
 				'type'         => $doc_type,
 				'status'       => $doc_status,
 				'created'      => (string) ( $doc['created'] ?? '' ),
-				'paymentUrl'   => (string) ( $doc['paymentUrl'] ?? '' ),
+				'paymentUrl'   => ! empty( $doc['paymentUrl'] ) ? ( function_exists( 'esc_url_raw' ) ? esc_url_raw( (string) $doc['paymentUrl'], array( 'http', 'https' ) ) : (string) $doc['paymentUrl'] ) : '',
 				'refundStatus' => (string) ( $doc['refundStatus'] ?? '' ),
 				'canSync'      => ! empty( $doc['stripeId'] ),
 				'canCredit'    => 'invoice' === $doc_type && empty( $doc['creditId'] ) && in_array( $doc_status, array( 'open', 'paid' ), true ),

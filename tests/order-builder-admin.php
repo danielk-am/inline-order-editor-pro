@@ -150,10 +150,8 @@ class IOEFWP_Sales_Desk_Rest {
 			'id'         => $order->get_id(),
 			'number'     => $order->get_order_number(),
 			'canDiscard' => true,
-			'customer'   => array(
-				'billing'  => array( 'company' => 'Acme SG' ),
-				'shipping' => array( 'company' => 'Acme SG' ),
-			),
+			'customer'   => array( 'company' => 'Acme SG' ),
+			'shipping'   => array( 'company' => 'Acme SG' ),
 		);
 	}
 }
@@ -383,7 +381,8 @@ ob_assert(
 	&& true === $order_boot['canManageInvoicing']
 	&& 'https://store.test/wp-admin/admin.php?page=alkamy-invoicing' === $order_boot['invoicingSettingsUrl']
 	&& 25 === ( $order_boot['initialOrder']['id'] ?? 0 )
-	&& 'Acme SG' === ( $order_boot['initialOrder']['customer']['billing']['company'] ?? '' )
+	&& 'Acme SG' === ( $order_boot['initialOrder']['customer']['company'] ?? '' )
+	&& 'Acme SG' === ( $order_boot['initialOrder']['shipping']['company'] ?? '' )
 	&& null === $order_boot['initialDocuments'],
 	'order mode (tab=order) with manage_woocommerce returns both tabs, initialOrder, and initialDocuments=null'
 );
