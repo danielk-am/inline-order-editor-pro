@@ -27,7 +27,7 @@ final class Alkamy_Workspace {
   foreach ( Alkamy_Documents::clean_sections( get_option( 'alkamy_presets', array() ) ) as $row ) {
    echo '<option value="' . esc_attr( $row['body'] ) . '">' . esc_html( $row['heading'] ) . '</option>';
   }
-  echo '</select> <a href="' . esc_url( Alkamy_Admin::url() . '#alkamy-presets' ) . '" target="_blank" rel="noopener">' . esc_html__( 'Edit preset terms ↗', 'inline-order-editor-pro' ) . '</a><p class="description">' . esc_html__( 'Choose reusable text, then edit this order’s copy below. Changing a preset does not change saved orders.', 'inline-order-editor-pro' ) . '</p></div>';
+  echo '</select> <a href="' . esc_url( Alkamy_Admin::url( 0, 'presets' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Edit preset terms ↗', 'inline-order-editor-pro' ) . '</a><p class="description">' . esc_html__( 'Choose reusable text, then edit this order’s copy below. Changing a preset does not change saved orders.', 'inline-order-editor-pro' ) . '</p></div>';
  }
  private static function is_order_screen() {
   $screen = get_current_screen();
@@ -52,8 +52,7 @@ final class Alkamy_Workspace {
  public static function actions_box( $object ) { $order = self::order( $object );if ( $order ) { self::actions( $order ); } }
  public static function page( $order ) {
   self::assets();
-  /* translators: %s: WooCommerce order number. */
-  echo '<h2>' . esc_html( sprintf( __( 'Order %s', 'inline-order-editor-pro' ), $order->get_order_number() ) ) . '</h2><p><a href="' . esc_url( $order->get_edit_order_url() ) . '">' . esc_html__( 'Edit order details and items', 'inline-order-editor-pro' ) . '</a></p><div class="alkamy-columns"><section class="alkamy-card"><h2>' . esc_html__( 'Document sections', 'inline-order-editor-pro' ) . '</h2>';
+  echo '<div class="alkamy-columns"><section class="alkamy-card"><h2>' . esc_html__( 'Document sections', 'inline-order-editor-pro' ) . '</h2>';
   Alkamy_Order_Enhancements::fields( $order );self::editor( $order, false );
   echo '</section><aside class="alkamy-right"><section class="alkamy-card"><h2>' . esc_html__( 'Document preview', 'inline-order-editor-pro' ) . '</h2>';
   self::preview( $order );

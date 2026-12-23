@@ -10,11 +10,6 @@ final class Alkamy_Layout_Editor {
   add_action( 'admin_post_alkamy_document_brand', array( __CLASS__, 'save' ) );
   add_action( 'admin_post_alkamy_layout_sample', array( __CLASS__, 'sample' ) );
   add_filter( 'allowed_block_types_all', static function ( $allowed, $context ) { return isset( $context->post ) && 'alkamy_pdf_layout' === $context->post->post_type ? self::allowed_blocks() : $allowed; }, 10, 2 );
-  add_action( 'admin_enqueue_scripts', static function ( $hook ) {
-   // Read-only screen navigation; no write is performed by loading editor assets.
-   // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-   if ( 'woocommerce_page_alkamy-invoicing' === $hook ) { wp_enqueue_media();wp_enqueue_script( 'alkamy-brand', plugins_url( 'assets/brand.js', ALKAMY_INVOICING_FILE ), array( 'jquery' ), '1.2.1', true ); }
-  } );
  }
  public static function register() {
   $caps = array_fill_keys( array( 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts', 'create_posts' ), 'manage_woocommerce' );
@@ -114,7 +109,7 @@ final class Alkamy_Layout_Editor {
   foreach ( Alkamy_Documents::TYPES as $type ) { $id = absint( $input[ $type ] ?? 0 );$post = $id ? get_post( $id ) : null;if ( $post && ( 'alkamy_pdf_layout' !== $post->post_type || 'publish' !== $post->post_status || ! current_user_can( 'edit_post', $id ) ) ) { wp_die( esc_html__( 'Choose a published PDF layout you can edit.', 'inline-order-editor-pro' ), '', array( 'response'=>400 ) ); }$missing=$post ? Alkamy_Layout::validation_errors($type,Alkamy_Layout::preset($type,$id)) : array();if($missing){wp_die(esc_html('This layout is missing required order areas for ' . str_replace('_',' ',$type) . ': ' . implode(', ',$missing)), '', array('response'=>400));}$map[ $type ] = $post ? $id : 0; }
   if(isset($_POST['identity']) && is_array($_POST['identity'])){$input=map_deep(wp_unslash($_POST['identity']),'sanitize_textarea_field');$identity=Alkamy_Layout::identity();foreach(array('name','address','uen','gst','peppolId') as $key){if(!array_key_exists($key,$input)){continue;}$value=isset($input[$key]) && is_scalar($input[$key]) ? $input[$key] : '';$identity[$key]='address' === $key ? sanitize_textarea_field($value) : sanitize_text_field($value);}update_option('alkamy_identity',$identity,false);}
   update_option( 'alkamy_document_brand', $brand, false );update_option( 'alkamy_layout_templates', $map, false );
-  wp_safe_redirect( Alkamy_Admin::url() . '#document-design' );exit;
+  wp_safe_redirect( Alkamy_Admin::url( 0, 'branding' ) );exit;
  }
  public static function sample() {
   if ( ! current_user_can( 'manage_woocommerce' ) ) { wp_die( esc_html__( 'Access denied.', 'inline-order-editor-pro' ), '', array( 'response'=>403 ) ); }
