@@ -16,6 +16,30 @@
 	const BOX = '#woocommerce-order-items';
 	let busy = false;
 
+	if ( settings.canCreateProducts ) {
+		document.addEventListener( 'ioefw:suggestions', function ( event ) {
+			const detail = event && event.detail ? event.detail : null;
+			if ( ! detail || ! Array.isArray( detail.options ) ) {
+				return;
+			}
+			if ( detail.options.some( function ( option ) { return option && 'custom_product' === option.type; } ) ) {
+				return;
+			}
+			const index = detail.options.findIndex( function ( option ) { return option && 'custom' === option.type; } );
+			if ( index >= 0 ) {
+				detail.options.splice( index + 1, 0, {
+					type: 'custom_product',
+					label: sprintf(
+						/* translators: %s: Typed item name */
+						__( 'Add "%s" as a new item and save as a product', 'inline-order-editor-pro' ),
+						detail.term || ''
+					),
+					detail: __( 'Saves a draft product for review.', 'inline-order-editor-pro' ),
+				} );
+			}
+		} );
+	}
+
 	function editor() {
 		return window.ioefw || {};
 	}

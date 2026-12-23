@@ -618,8 +618,9 @@ $GLOBALS['ob_state']['posts'] = array(
 	),
 );
 $GLOBALS['ob_state']['options']['alkamy_layout_templates'] = array(
-	'invoice'   => 31,
-	'quotation' => 31,
+	'invoice'      => 31,
+	'quotation'    => 31,
+	'packing_slip' => 32,
 );
 
 $_GET                        = array();
@@ -642,6 +643,7 @@ ob_assert(
 $_GET['tab']       = 'layouts';
 $list_layouts_boot = IOEFWP_Order_Builder_Admin::boot_payload();
 $first_layout      = $list_layouts_boot['pdfLayouts'][0] ?? array();
+$second_layout     = $list_layouts_boot['pdfLayouts'][1] ?? array();
 ob_assert(
 	'layouts' === ( $list_layouts_boot['listTab'] ?? '' )
 	&& 'https://store.test/wp-admin/post-new.php?post_type=alkamy_pdf_layout' === ( $list_layouts_boot['newLayoutUrl'] ?? '' )
@@ -651,11 +653,30 @@ ob_assert(
 	&& 'Corporate Invoice' === ( $first_layout['title'] ?? '' )
 	&& 'publish' === ( $first_layout['status'] ?? '' )
 	&& array( 'Invoice', 'Quotation' ) === ( $first_layout['assignedTo'] ?? array() )
+	&& 32 === ( $second_layout['id'] ?? 0 )
+	&& array() === ( $second_layout['assignedTo'] ?? null )
 	&& false !== strpos( (string) ( $first_layout['sampleUrl'] ?? '' ), 'action=alkamy_layout_sample' )
 	&& false !== strpos( (string) ( $first_layout['sampleUrl'] ?? '' ), 'layout_id=31' )
 	&& false !== strpos( (string) ( $first_layout['sampleUrl'] ?? '' ), '_wpnonce=' )
 	&& false === strpos( (string) ( $first_layout['sampleUrl'] ?? '' ), '&amp;' ),
-	'list mode tab=layouts hydrates pdfLayouts with assignedTo labels and raw unescaped sampleUrl'
+	'list mode tab=layouts hydrates pdfLayouts with published assignedTo labels only and raw unescaped sampleUrl'
+);
+
+// 12. Classic Edit Order keeps Pro custom_product suggestion listener and float-clearing layout CSS.
+$pro_order_js  = (string) file_get_contents( dirname( __DIR__ ) . '/assets/js/pro-order.js' );
+$pro_plugin    = (string) file_get_contents( dirname( __DIR__ ) . '/includes/class-ioefwp-plugin.php' );
+$pro_order_css = (string) file_get_contents( dirname( __DIR__ ) . '/assets/css/pro.css' );
+ob_assert(
+	false !== strpos( $pro_order_js, 'ioefw:suggestions' )
+	&& false !== strpos( $pro_order_js, 'custom_product' )
+	&& false !== strpos( $pro_plugin, 'canCreateProducts' ),
+	'classic Edit Order retains Pro custom_product suggestion listener in pro-order.js gated by canCreateProducts'
+);
+ob_assert(
+	false !== strpos( $pro_order_css, '.alkamy-mode-controls' )
+	&& false !== strpos( $pro_order_css, 'clear: both' )
+	&& false === strpos( $enh_html, 'style=' ),
+	'classic Edit Order action bar clears WooCommerce floated columns via pro.css without inline style'
 );
 
 $GLOBALS['ob_state']['caps'] = array(

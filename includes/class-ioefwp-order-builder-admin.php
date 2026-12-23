@@ -413,7 +413,8 @@ final class IOEFWP_Order_Builder_Admin {
 				continue;
 			}
 
-			$preview_type = $first_type_by_id[ $post_id ] ?? 'invoice';
+			$status       = isset( $post->post_status ) ? sanitize_key( (string) $post->post_status ) : 'draft';
+			$preview_type = 'publish' === $status ? ( $first_type_by_id[ $post_id ] ?? 'invoice' ) : 'invoice';
 			$sample_url   = add_query_arg(
 				array(
 					'action'    => 'alkamy_layout_sample',
@@ -429,11 +430,11 @@ final class IOEFWP_Order_Builder_Admin {
 				'title'      => isset( $post->post_title ) && '' !== trim( (string) $post->post_title )
 					? (string) $post->post_title
 					: __( '(Untitled layout)', 'inline-order-editor-pro' ),
-				'status'     => isset( $post->post_status ) ? sanitize_key( (string) $post->post_status ) : 'draft',
+				'status'     => $status,
 				'modified'   => isset( $post->post_modified ) ? (string) $post->post_modified : '',
 				'editUrl'    => function_exists( 'get_edit_post_link' ) ? (string) get_edit_post_link( $post_id, 'raw' ) : '',
 				'sampleUrl'  => $sample_url,
-				'assignedTo' => $assigned_by_id[ $post_id ] ?? array(),
+				'assignedTo' => 'publish' === $status ? ( $assigned_by_id[ $post_id ] ?? array() ) : array(),
 			);
 		}
 

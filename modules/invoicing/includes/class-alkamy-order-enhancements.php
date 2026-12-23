@@ -41,7 +41,7 @@ final class Alkamy_Order_Enhancements {
    return;
   }
 
-  echo '<div class="alkamy-mode-controls" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0;">' . implode( ' ', $links ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Every link is individually escaped with esc_url(), esc_attr__(), and esc_html__().
+  echo '<div class="alkamy-mode-controls">' . implode( ' ', $links ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Every link is individually escaped with esc_url(), esc_attr__(), and esc_html__().
  }
  public static function shipping_choice( $order, $same ) {
   $order->update_meta_data( '_alkamy_shipping_same_billing', $same ? '1' : '0' );
