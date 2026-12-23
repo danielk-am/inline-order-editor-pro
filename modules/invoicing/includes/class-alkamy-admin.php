@@ -50,8 +50,7 @@ final class Alkamy_Admin {
  public static function active_tab() {
   // Read-only screen navigation context; no state is modified.
   // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A nonce is not required for read-only tab navigation.
-  $raw = isset( $_GET['tab'] ) && is_scalar( $_GET['tab'] ) ? (string) ( function_exists( 'wp_unslash' ) ? wp_unslash( $_GET['tab'] ) : $_GET['tab'] ) : '';
-  $tab = function_exists( 'sanitize_key' ) ? sanitize_key( $raw ) : (string) preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $raw ) );
+  $tab = isset( $_GET['tab'] ) && is_scalar( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : '';
   foreach ( self::available_tabs() as $item ) {
    if ( $tab === $item['slug'] ) {
     return $tab;
