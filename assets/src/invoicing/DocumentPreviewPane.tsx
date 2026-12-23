@@ -116,6 +116,21 @@ export function DocumentPreviewPane( {
 		return items;
 	}, [ payload.localPdfAvailable ] );
 
+	const effectiveLayoutId = useMemo( () => {
+		if ( layoutId === 0 ) {
+			return 0;
+		}
+		return layoutOptions.some( ( option ) => option.key === String( layoutId ) )
+			? layoutId
+			: 0;
+	}, [ layoutId, layoutOptions ] );
+
+	useEffect( () => {
+		if ( layoutId !== effectiveLayoutId ) {
+			setLayoutId( effectiveLayoutId );
+		}
+	}, [ effectiveLayoutId, layoutId ] );
+
 	const submitPreview = useCallback( () => {
 		const currentPayload = payloadRef.current;
 		const effectiveFormat =
@@ -129,12 +144,19 @@ export function DocumentPreviewPane( {
 			mode: 'preview',
 			previewFormat: effectiveFormat,
 			previewType,
-			layoutId,
+			layoutId: effectiveLayoutId,
 			paper,
 			returnTo: returnTarget,
 		} );
 		submitHiddenAdminPostForm( currentPayload.adminPostUrl, fields, frameName );
-	}, [ frameName, layoutId, paper, previewFormat, previewType, returnTarget ] );
+	}, [
+		effectiveLayoutId,
+		frameName,
+		paper,
+		previewFormat,
+		previewType,
+		returnTarget,
+	] );
 
 	// Auto-submit on mount, selector changes, and post-save refresh token increments.
 	useEffect( () => {
@@ -158,7 +180,7 @@ export function DocumentPreviewPane( {
 				operation,
 				docType,
 				refundId,
-				layoutId,
+				layoutId: effectiveLayoutId,
 				paper,
 				returnTo: returnTarget,
 			} );
@@ -170,7 +192,7 @@ export function DocumentPreviewPane( {
 		},
 		[
 			draft,
-			layoutId,
+			effectiveLayoutId,
 			numbersDirty,
 			paper,
 			payload.actionNonce,
@@ -230,7 +252,7 @@ export function DocumentPreviewPane( {
 		DOC_TYPE_OPTIONS.find( ( opt ) => opt.key === previewType ) ??
 		DOC_TYPE_OPTIONS[ 0 ];
 	const selectedLayout =
-		layoutOptions.find( ( opt ) => opt.key === String( layoutId ) ) ??
+		layoutOptions.find( ( opt ) => opt.key === String( effectiveLayoutId ) ) ??
 		layoutOptions[ 0 ];
 	const selectedFormat =
 		formatOptions.find( ( opt ) => opt.key === previewFormat ) ??
@@ -410,6 +432,11 @@ export function DocumentPreviewPane( {
 											variant="secondary"
 											icon={ external }
 											disabled={ exportsDisabled }
+											aria-label={ sprintf(
+												/* translators: %s: Refund credit note label */
+												__( 'Preview %s PDF', 'inline-order-editor-pro' ),
+												refund.label
+											) }
 											onClick={ () =>
 												handleLocalExport(
 													'local_view_pdf',
@@ -425,6 +452,11 @@ export function DocumentPreviewPane( {
 											variant="secondary"
 											icon={ download }
 											disabled={ exportsDisabled }
+											aria-label={ sprintf(
+												/* translators: %s: Refund credit note label */
+												__( 'Download %s PDF', 'inline-order-editor-pro' ),
+												refund.label
+											) }
 											onClick={ () =>
 												handleLocalExport(
 													'local_pdf',

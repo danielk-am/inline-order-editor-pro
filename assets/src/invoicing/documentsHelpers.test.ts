@@ -190,6 +190,31 @@ describe( 'applyPresetToSections', () => {
 		expect( baseSections[ 0 ].body ).toBe( 'Old terms' );
 	} );
 
+	it( 'uses the supplied fallback heading when creating a missing order_terms row from a headingless preset', () => {
+		const next = applyPresetToSections(
+			[],
+			{
+				kind: 'text',
+				position: 'footer',
+				heading: '',
+				body: 'Localized terms body',
+				documents: [ 'invoice' ],
+			},
+			'order_terms',
+			'Syarat pesanan'
+		);
+
+		expect( next ).toEqual( [
+			{
+				kind: 'order_terms',
+				position: 'footer',
+				heading: 'Syarat pesanan',
+				body: 'Localized terms body',
+				documents: [ 'invoice' ],
+			},
+		] );
+	} );
+
 	it( 'appends a new text section when target is append', () => {
 		const next = applyPresetToSections( baseSections, preset, 'append' );
 

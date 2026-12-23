@@ -205,7 +205,8 @@ export function reorderArrayItem< T >(
 export function applyPresetToSections(
 	sections: readonly DocumentSectionRow[],
 	preset: DocumentSectionRow,
-	target: 'order_terms' | 'append'
+	target: 'order_terms' | 'append',
+	defaultTermsHeading = 'Order terms'
 ): DocumentSectionRow[] {
 	const normalisedPreset = normaliseSectionRow( preset );
 
@@ -227,7 +228,7 @@ export function applyPresetToSections(
 			{
 				kind: 'order_terms',
 				position: 'footer',
-				heading: normalisedPreset.heading || 'Order terms',
+				heading: normalisedPreset.heading || defaultTermsHeading,
 				body: normalisedPreset.body,
 				documents:
 					normalisedPreset.documents.length > 0

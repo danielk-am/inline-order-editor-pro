@@ -132,7 +132,8 @@ body.woocommerce_page_alkamy-order-builder {
 	}
 }
 
-.alkamy-inv-root {
+.alkamy-inv-root,
+.alkamy-ob-root {
 	color: var( --wpds-color-foreground-content-neutral, #1e1e1e );
 	background: var( --wpds-color-background-surface-neutral-strong, #ffffff );
 	margin: 0;

@@ -212,7 +212,8 @@ export function DocumentSectionsEditor( {
 			const next = applyPresetToSections(
 				sections,
 				preset,
-				selectedItem.target
+				selectedItem.target,
+				__( 'Order terms', 'inline-order-editor-pro' )
 			);
 			onChange( next );
 
