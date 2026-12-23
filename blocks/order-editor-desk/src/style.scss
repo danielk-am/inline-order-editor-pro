@@ -1,0 +1,42 @@
+.alkamy-desk-root {
+	box-sizing: border-box;
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+}
+
+.alkamy-desk-gate {
+	padding: 20px;
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+	background: #ffffff;
+}
+
+.alkamy-desk-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 8px 14px;
+	border-radius: 4px;
+	border: 1px solid #c3c4c7;
+	background: #ffffff;
+	color: #1e1e1e;
+	text-decoration: none;
+	font-weight: 500;
+	cursor: pointer;
+
+	&--primary {
+		border-color: #2271b1;
+		background: #2271b1;
+		color: #ffffff;
+	}
+}
+
+.alkamy-desk-loading {
+	margin: 0;
+	padding: 16px 0;
+	color: #50575e;
+}
