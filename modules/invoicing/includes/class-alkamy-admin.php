@@ -51,7 +51,7 @@ final class Alkamy_Admin {
   // Read-only screen navigation context; no state is modified.
   // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A nonce is not required for read-only tab navigation.
   $raw = isset( $_GET['tab'] ) && is_scalar( $_GET['tab'] ) ? (string) ( function_exists( 'wp_unslash' ) ? wp_unslash( $_GET['tab'] ) : $_GET['tab'] ) : '';
-  $tab = function_exists( 'sanitize_key' ) ? sanitize_key( $raw ) : strtolower( (string) preg_replace( '/[^a-z0-9_\-]/', '', $raw ) );
+  $tab = function_exists( 'sanitize_key' ) ? sanitize_key( $raw ) : (string) preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $raw ) );
   foreach ( self::available_tabs() as $item ) {
    if ( $tab === $item['slug'] ) {
     return $tab;
@@ -80,15 +80,13 @@ final class Alkamy_Admin {
   $layout_name   = $is_custom ? $layout_post->post_title : __( 'Folio house layout', 'inline-order-editor-pro' );
   $edit_url      = $is_custom && current_user_can( 'edit_post', $assigned_id ) && function_exists( 'get_edit_post_link' ) ? (string) get_edit_post_link( $assigned_id, 'raw' ) : '';
   $delivery_mode = 'invoice' === $type ? ( ! empty( $delivery['enabled'] ) ? 'auto' : 'manual' ) : 'on_demand';
-  $sample_url    = wp_nonce_url(
-   add_query_arg(
-    array(
-     'action' => 'alkamy_layout_sample',
-     'type'   => $type,
-    ),
-    admin_url( 'admin-post.php' )
+  $sample_url    = add_query_arg(
+   array(
+    'action'   => 'alkamy_layout_sample',
+    'type'     => $type,
+    '_wpnonce' => wp_create_nonce( 'alkamy_layout_sample' ),
    ),
-   'alkamy_layout_sample'
+   admin_url( 'admin-post.php' )
   );
   return array(
    'id'             => $type,
@@ -116,7 +114,7 @@ final class Alkamy_Admin {
   $plugin_file      = defined( 'IOEFWP_PLUGIN_FILE' ) ? IOEFWP_PLUGIN_FILE : dirname( ALKAMY_INVOICING_FILE, 3 ) . '/inline-order-editor-pro.php';
   $plugin_dir       = plugin_dir_path( $plugin_file );
   $plugin_url       = plugin_dir_url( $plugin_file );
-  $fallback_version = defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.4.0';
+  $fallback_version = defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.5.0';
   $asset_file       = $plugin_dir . 'build/index.asset.php';
   $asset            = is_readable( $asset_file )
    ? include $asset_file
@@ -169,13 +167,19 @@ final class Alkamy_Admin {
   $orders_url = $hpos ? admin_url( 'admin.php?page=wc-orders' ) : admin_url( 'edit.php?post_type=shop_order' );
   $is_sg      = class_exists( 'Alkamy_Workspace', false ) && Alkamy_Workspace::singapore_store();
   $payload    = array(
-   'version'          => defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.4.0',
+   'version'          => defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.5.0',
    'mode'             => $order_id > 0 ? 'order' : 'settings',
    'activeTab'        => $active_tab,
    'tabs'             => $tabs,
    'restNamespace'    => 'alkamy-invoicing/v1',
    'isSingaporeStore' => $is_sg,
-   'sampleBaseUrl'    => wp_nonce_url( admin_url( 'admin-post.php?action=alkamy_layout_sample' ), 'alkamy_layout_sample' ),
+   'sampleBaseUrl'    => add_query_arg(
+    array(
+     'action'   => 'alkamy_layout_sample',
+     '_wpnonce' => wp_create_nonce( 'alkamy_layout_sample' ),
+    ),
+    admin_url( 'admin-post.php' )
+   ),
    'currentYear'      => function_exists( 'wp_date' ) ? (string) wp_date( 'Y' ) : gmdate( 'Y' ),
    'currentMonth'     => function_exists( 'wp_date' ) ? (string) wp_date( 'm' ) : gmdate( 'm' ),
    'orderNumber'      => $order ? (string) $order->get_order_number() : '',
@@ -265,7 +269,7 @@ final class Alkamy_Admin {
   if ( $id > 0 ) {
    $args['order_id'] = $id;
   } elseif ( '' !== $tab ) {
-   $clean_tab = function_exists( 'sanitize_key' ) ? sanitize_key( $tab ) : strtolower( (string) preg_replace( '/[^a-z0-9_\-]/', '', (string) $tab ) );
+   $clean_tab = function_exists( 'sanitize_key' ) ? sanitize_key( $tab ) : (string) preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $tab ) );
    if ( '' !== $clean_tab ) {
     $args['tab'] = $clean_tab;
    }
@@ -297,7 +301,7 @@ final class Alkamy_Admin {
   echo '<div id="alkamy-invoicing-app" class="alkamy-inv-app"><header class="alkamy-inv-fallback-header"><h1>' . esc_html__( 'Alkamy Invoicing', 'inline-order-editor-pro' ) . '</h1><p>' . esc_html__( 'Invoices, quotations, packing slips and credit notes.', 'inline-order-editor-pro' ) . '</p></header></div>';
   echo '<div class="' . esc_attr( $workspace_class ) . '">';
   $notice = get_transient( 'alkamy_notice_' . get_current_user_id() );
-  if ( $notice ) { delete_transient( 'alkamy_notice_' . get_current_user_id() ); echo '<div class="notice notice-info"><p>' . esc_html( $notice ) . '</p></div>'; }
+  if ( $notice ) { delete_transient( 'alkamy_notice_' . get_current_user_id() ); echo '<div class="notice notice-info alkamy-inv-server-notice"><p>' . esc_html( $notice ) . '</p></div>'; }
   if ( $order && current_user_can( 'edit_shop_order', $id ) ) {
    self::order_page( $order );
   } elseif ( $id ) {

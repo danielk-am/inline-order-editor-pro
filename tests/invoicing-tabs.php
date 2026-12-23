@@ -5,7 +5,7 @@ if ( 'cli' !== PHP_SAPI ) { exit; }
 define( 'ABSPATH', __DIR__ );
 define( 'ALKAMY_INVOICING_FILE', dirname( __DIR__ ) . '/modules/invoicing/invoicing.php' );
 define( 'IOEFWP_PLUGIN_FILE', dirname( __DIR__ ) . '/inline-order-editor-pro.php' );
-define( 'IOEFWP_VERSION', '1.4.0' );
+define( 'IOEFWP_VERSION', '1.5.0' );
 
 $GLOBALS['base_country']      = 'US';
 $GLOBALS['transient']         = '';
@@ -50,7 +50,7 @@ function admin_url( $path ) { return 'https://store.test/wp-admin/' . $path; }
 function plugins_url( $path, $file ) { return 'https://store.test/plugins/' . $path; }
 function plugin_dir_path( $file ) { return dirname( $file ) . '/'; }
 function plugin_dir_url( $file ) { return 'https://store.test/plugins/'; }
-function wp_nonce_url( $url, $action ) { return add_query_arg( array( '_wpnonce' => 'nonce-' . $action ), $url ); }
+function wp_nonce_url( $url, $action ) { return esc_html( add_query_arg( array( '_wpnonce' => wp_create_nonce( $action ) ), $url ) ); }
 function wp_create_nonce( $action ) { return 'nonce-' . $action; }
 function wp_nonce_field( $action, $name = '_wpnonce', $referer = true, $echo = true ) { return ''; }
 function wp_json_encode( $value, $flags = 0 ) { return json_encode( $value, $flags ); }
@@ -227,8 +227,9 @@ tabs_assert(
 );
 tabs_assert(
 	false === strpos( $docs_html, '<script>' )
+	&& false !== strpos( $docs_html, 'alkamy-inv-server-notice' )
 	&& false !== strpos( $docs_html, '&lt;script&gt;alert(1)&lt;/script&gt;Saved!' ),
-	'tab=documents renders esc_html-escaped transient notice'
+	'tab=documents renders esc_html-escaped transient notice with alkamy-inv-server-notice hook class'
 );
 tabs_assert(
 	! in_array( 'alkamy-admin', $GLOBALS['enqueued_styles'], true )
@@ -272,16 +273,23 @@ tabs_assert(
 	&& '2026' === $boot_docs['currentYear']
 	&& '12' === $boot_docs['currentMonth']
 	&& false !== strpos( $boot_docs['sampleBaseUrl'], 'action=alkamy_layout_sample' )
+	&& false !== strpos( $boot_docs['sampleBaseUrl'], '_wpnonce=' )
+	&& false === strpos( $boot_docs['sampleBaseUrl'], '&amp;' )
 	&& 0 === $GLOBALS['media_enqueued']
 	&& 1 === count( $boot_docs['availableLayouts'] ?? array() )
 	&& 12 === ( $boot_docs['availableLayouts'][0]['id'] ?? 0 ),
-	'documents boot payload includes routing fields and availableLayouts without wp_enqueue_media()'
+	'documents boot payload includes routing fields, raw sampleBaseUrl nonce URL, and availableLayouts without wp_enqueue_media()'
 );
 
 $row = Alkamy_Admin::document_type_row( 'invoice' );
 tabs_assert(
-	'invoice' === $row['id'] && 'Custom Invoice' === $row['layoutName'] && 'custom' === $row['layoutSource'],
-	'document_type_row() returns custom layout details'
+	'invoice' === $row['id']
+	&& 'Custom Invoice' === $row['layoutName']
+	&& 'custom' === $row['layoutSource']
+	&& false !== strpos( $row['sampleUrl'], 'action=alkamy_layout_sample' )
+	&& false !== strpos( $row['sampleUrl'], '_wpnonce=' )
+	&& false === strpos( $row['sampleUrl'], '&amp;' ),
+	'document_type_row() returns custom layout details and raw unescaped sampleUrl nonce URL'
 );
 
 $_GET['tab']   = 'branding';

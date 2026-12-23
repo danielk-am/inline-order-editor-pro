@@ -99,7 +99,13 @@ export function reorderPresets(
 	return next;
 }
 
-export function validatePresetDraft( draft: PresetRow ): string | null {
+export type PresetValidationError =
+	| 'Enter a heading for this preset.'
+	| 'Enter content for this preset.';
+
+export function validatePresetDraft(
+	draft: PresetRow
+): PresetValidationError | null {
 	if ( ! draft.heading.trim() ) {
 		return 'Enter a heading for this preset.';
 	}

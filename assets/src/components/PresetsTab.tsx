@@ -23,6 +23,7 @@ import {
 	reorderPresets,
 	validatePresetDraft,
 } from '../utils/invoicingHelpers';
+import type { PresetValidationError } from '../utils/invoicingHelpers';
 
 type PresetsTabProps = Pick<
 	InvoicingTabShellProps,
@@ -106,6 +107,23 @@ function normalisePresetRow( row?: Partial< PresetRow > ): PresetRow {
 			? row.documents.filter( ( doc ) => doc in DOCUMENT_LABELS )
 			: [],
 	};
+}
+
+function translatePresetValidationError(
+	error: PresetValidationError
+): string {
+	switch ( error ) {
+		case 'Enter a heading for this preset.':
+			return __(
+				'Enter a heading for this preset.',
+				'inline-order-editor-pro'
+			);
+		case 'Enter content for this preset.':
+			return __(
+				'Enter content for this preset.',
+				'inline-order-editor-pro'
+			);
+	}
 }
 
 function makeBlankPresetDraft(): PresetRow {
@@ -300,7 +318,7 @@ export function PresetsTab( {
 
 			const validationError = validatePresetDraft( draft );
 			if ( validationError ) {
-				setModalError( validationError );
+				setModalError( translatePresetValidationError( validationError ) );
 				return;
 			}
 
@@ -607,7 +625,7 @@ export function PresetsTab( {
 					shouldCloseOnClickOutside={ ! isPersisting }
 					shouldCloseOnEsc={ ! isPersisting }
 				>
-					<form onSubmit={ handleEditorSubmit }>
+					<form noValidate onSubmit={ handleEditorSubmit }>
 						{ modalError && (
 							<Notice status="error" isDismissible={ false }>
 								{ modalError }

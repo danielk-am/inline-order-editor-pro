@@ -21,6 +21,11 @@ body.woocommerce_page_alkamy-invoicing {
 			gap: var( --wpds-dimension-gap-lg, 16px );
 		}
 
+		form > .components-notice,
+		form > p {
+			margin: 0;
+		}
+
 		&__body > p {
 			margin: 0;
 			font-size: 13px;

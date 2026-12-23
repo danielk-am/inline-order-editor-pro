@@ -116,6 +116,22 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 	}, [ boot.mode, tabs ] );
 
 	useEffect( () => {
+		if ( boot.mode !== 'settings' ) {
+			return;
+		}
+		const elements = document.querySelectorAll< HTMLElement >(
+			'.alkamy-inv-server-notice'
+		);
+		elements.forEach( ( el ) => {
+			const message = el.textContent?.trim() ?? '';
+			if ( message ) {
+				onNotice( { status: 'info', message } );
+			}
+			el.remove();
+		} );
+	}, [ boot.mode, onNotice ] );
+
+	useEffect( () => {
 		if ( ! isDirty ) {
 			return;
 		}
@@ -338,6 +354,16 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 						{ activeTab === 'branding'
 							? __( 'Save branding', 'inline-order-editor-pro' )
 							: __( 'Save delivery settings', 'inline-order-editor-pro' ) }
+					</Button>
+				</div>
+			);
+		}
+
+		if ( activeTab === 'payments' ) {
+			return (
+				<div className="alkamy-inv-header-actions">
+					<Button size="compact" variant="secondary" href={ boot.ordersUrl }>
+						{ __( 'Orders', 'inline-order-editor-pro' ) }
 					</Button>
 				</div>
 			);

@@ -5,7 +5,7 @@ if ( 'cli' !== PHP_SAPI ) { exit; }
 define( 'ABSPATH', __DIR__ );
 define( 'ALKAMY_INVOICING_FILE', dirname( __DIR__ ) . '/modules/invoicing/invoicing.php' );
 define( 'IOEFWP_PLUGIN_FILE', dirname( __DIR__ ) . '/inline-order-editor-pro.php' );
-define( 'IOEFWP_VERSION', '1.4.0' );
+define( 'IOEFWP_VERSION', '1.5.0' );
 
 $GLOBALS['actions']         = array();
 $GLOBALS['rest_routes']     = array();
@@ -121,7 +121,8 @@ function add_query_arg( $args, $url ) {
 	$sep = false === strpos( $url, '?' ) ? '?' : '&';
 	return $url . $sep . http_build_query( $args );
 }
-function wp_nonce_url( $url, $action ) { return add_query_arg( array( '_wpnonce' => 'nonce-' . $action ), $url ); }
+function wp_create_nonce( $action ) { return 'nonce-' . $action; }
+function wp_nonce_url( $url, $action ) { return esc_html( add_query_arg( array( '_wpnonce' => wp_create_nonce( $action ) ), $url ) ); }
 function wp_json_encode( $value, $flags = 0 ) { return json_encode( $value, $flags ); }
 function parse_blocks( $content ) {
 	$decoded = json_decode( (string) $content, true );
@@ -253,8 +254,23 @@ try {
 		&& 'invoice' === ( $row['id'] ?? '' )
 		&& 'Studio Invoice' === ( $row['layoutName'] ?? '' )
 		&& 'custom' === ( $row['layoutSource'] ?? '' )
-		&& '' !== ( $row['layoutEditUrl'] ?? '' ),
-		'layouts/assign assigns valid published layout and returns DocumentTypeRow'
+		&& '' !== ( $row['layoutEditUrl'] ?? '' )
+		&& false !== strpos( $row['sampleUrl'] ?? '', 'action=alkamy_layout_sample' )
+		&& false !== strpos( $row['sampleUrl'] ?? '', '_wpnonce=' )
+		&& false === strpos( $row['sampleUrl'] ?? '', '&amp;' ),
+		'layouts/assign assigns valid published layout and returns DocumentTypeRow with raw sampleUrl'
+	);
+
+	$_GET['tab']  = 'documents';
+	$boot_method  = new ReflectionMethod( 'Alkamy_Admin', 'wpds_boot_payload' );
+	$boot_payload = $boot_method->invoke( null );
+	rest_assert(
+		is_array( $boot_payload )
+		&& '1.5.0' === ( $boot_payload['version'] ?? '' )
+		&& false !== strpos( $boot_payload['sampleBaseUrl'] ?? '', 'action=alkamy_layout_sample' )
+		&& false !== strpos( $boot_payload['sampleBaseUrl'] ?? '', '_wpnonce=' )
+		&& false === strpos( $boot_payload['sampleBaseUrl'] ?? '', '&amp;' ),
+		'wpds_boot_payload() returns version 1.5.0 and raw unescaped sampleBaseUrl'
 	);
 
 	$res = dispatch_route( 'alkamy-invoicing/v1/layouts/assign', 'POST', array( 'documentType' => 'invoice', 'layoutId' => 0 ) );
