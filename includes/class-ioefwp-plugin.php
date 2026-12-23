@@ -39,6 +39,7 @@ final class IOEFWP_Plugin {
 		IOEFWP_Discount::init();
 		IOEFWP_Order_Actions::init();
 		IOEFWP_Sales_Desk::init();
+		IOEFWP_Sales_Desk_Rest::init();
 
 		add_action( 'add_meta_boxes', array( __CLASS__, 'setup_order_screen' ), 30, 2 );
 	}
