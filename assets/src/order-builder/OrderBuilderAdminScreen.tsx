@@ -205,7 +205,11 @@ export function OrderBuilderAdminScreen( {
 			if ( message ) {
 				onNotice( { status: 'info', message } );
 			}
+			const wrapper = el.closest< HTMLElement >( '.alkamy-ob-notice-wrap' );
 			el.remove();
+			if ( wrapper && wrapper.children.length === 0 ) {
+				wrapper.remove();
+			}
 		} );
 	}, [ onNotice ] );
 
@@ -226,6 +230,7 @@ export function OrderBuilderAdminScreen( {
 	const isOrderMode = boot.mode === 'order';
 	const orderFound = isOrderMode && boot.orderFound && Boolean( order );
 	const activeTab = boot.activeTab === 'documents' ? 'documents' : 'order';
+	const showDocuments = activeTab === 'documents' && boot.canManageInvoicing;
 	const tabs = useMemo( () => boot.tabs ?? [], [ boot.tabs ] );
 	const canDiscard = canShowDiscardAction( order );
 
@@ -395,8 +400,9 @@ export function OrderBuilderAdminScreen( {
 				{ ( { onClose } ) => (
 					<>
 						<MenuGroup label={ __( 'Order actions', 'inline-order-editor-pro' ) }>
-							{ activeTab === 'documents' && (
+							{ showDocuments && (
 								<MenuItem
+									disabled={ isCreating }
 									onClick={ () => {
 										onClose();
 										void handleNewOrder();
@@ -454,7 +460,7 @@ export function OrderBuilderAdminScreen( {
 					</span>
 				) }
 				{ overflowMenu }
-				{ activeTab === 'documents' ? (
+				{ showDocuments ? (
 					<Button
 						size="compact"
 						variant="primary"
@@ -483,7 +489,6 @@ export function OrderBuilderAdminScreen( {
 			</div>
 		);
 	}, [
-		activeTab,
 		boot.canManageInvoicing,
 		boot.classicOrderEditUrl,
 		boot.classicOrdersUrl,
@@ -498,6 +503,7 @@ export function OrderBuilderAdminScreen( {
 		isSavingDocs,
 		order,
 		orderFound,
+		showDocuments,
 	] );
 
 	const pageAriaLabel = isOrderMode
@@ -509,7 +515,7 @@ export function OrderBuilderAdminScreen( {
 		: __( 'Order Builder', 'inline-order-editor-pro' );
 
 	const pageSubTitle = isOrderMode
-		? activeTab === 'documents'
+		? showDocuments
 			? __(
 				'Preview, edit document sections, and export PDFs for this order without altering saved items.',
 				'inline-order-editor-pro'
@@ -579,7 +585,7 @@ export function OrderBuilderAdminScreen( {
 							</Button>
 						</section>
 					</div>
-				) : activeTab === 'documents' && boot.canManageInvoicing ? (
+				) : showDocuments ? (
 					<OrderDocumentsWorkspace
 						orderId={ order.id }
 						initialData={ boot.initialDocuments ?? null }

@@ -18,6 +18,7 @@ import {
 } from '@wordpress/components';
 import { trash } from '@wordpress/icons';
 import type { InvoicingNotice } from '../types';
+import { extractApiError } from '../shared/apiError';
 import {
 	createCustomerFormSnapshot,
 	isCustomerFormDirty,
@@ -250,12 +251,13 @@ export function OrderEditorTab( {
 					}
 					setCustomerResults( [] );
 					setCustomerSearchError(
-						error instanceof Error && error.message
-							? error.message
-							: __(
-									'Could not search customers.',
-									'inline-order-editor-pro'
-								)
+						extractApiError(
+							error,
+							__(
+								'Could not search customers.',
+								'inline-order-editor-pro'
+							)
+						)
 					);
 				} )
 				.finally( () => {
@@ -302,12 +304,13 @@ export function OrderEditorTab( {
 					}
 					setProductResults( [] );
 					setProductSearchError(
-						error instanceof Error && error.message
-							? error.message
-							: __(
-									'Could not search products.',
-									'inline-order-editor-pro'
-								)
+						extractApiError(
+							error,
+							__(
+								'Could not search products.',
+								'inline-order-editor-pro'
+							)
+						)
 					);
 				} )
 				.finally( () => {
@@ -1744,17 +1747,25 @@ export function OrderEditorTab( {
 									onChange={ setCustomPrice }
 								/>
 								{ taxClassOptions.length > 0 && (
-									<CustomSelectControl
-										__next40pxDefaultSize
-										label={ __( 'Tax class', 'inline-order-editor-pro' ) }
-										options={ taxClassOptions }
-										value={ selectedTaxOption }
-										onChange={ ( { selectedItem } ) => {
-											if ( selectedItem ) {
-												setCustomTaxClass( selectedItem.key );
-											}
-										} }
-									/>
+									<fieldset
+										className="alkamy-ob-select-fieldset"
+										disabled={ itemsDisabled }
+									>
+										<CustomSelectControl
+											__next40pxDefaultSize
+											label={ __( 'Tax class', 'inline-order-editor-pro' ) }
+											options={ taxClassOptions }
+											value={ selectedTaxOption }
+											onChange={ ( { selectedItem } ) => {
+												if ( itemsDisabled ) {
+													return;
+												}
+												if ( selectedItem ) {
+													setCustomTaxClass( selectedItem.key );
+												}
+											} }
+										/>
+									</fieldset>
 								) }
 							</div>
 							<TextControl
@@ -2018,23 +2029,30 @@ export function OrderEditorTab( {
 						</div>
 					</div>
 
-					{ termsPresetOptions.length > 1 && (
+					{ ! disabled && termsPresetOptions.length > 1 && (
 						<div className="alkamy-ob-terms-preset">
-							<CustomSelectControl
-								__next40pxDefaultSize
-								label={ __( 'Apply saved preset', 'inline-order-editor-pro' ) }
-								options={ termsPresetOptions }
-								value={ termsPresetOptions[ 0 ] }
-								onChange={ ( { selectedItem } ) => {
-									if (
-										selectedItem &&
-										selectedItem.key !== '__placeholder__' &&
-										! disabled
-									) {
-										handleApplyTermsPreset( selectedItem.key );
-									}
-								} }
-							/>
+							<fieldset
+								className="alkamy-ob-select-fieldset"
+								disabled={ disabled || savingTerms }
+							>
+								<CustomSelectControl
+									__next40pxDefaultSize
+									label={ __( 'Apply saved preset', 'inline-order-editor-pro' ) }
+									options={ termsPresetOptions }
+									value={ termsPresetOptions[ 0 ] }
+									onChange={ ( { selectedItem } ) => {
+										if ( disabled || savingTerms ) {
+											return;
+										}
+										if (
+											selectedItem &&
+											selectedItem.key !== '__placeholder__'
+										) {
+											handleApplyTermsPreset( selectedItem.key );
+										}
+									} }
+								/>
+							</fieldset>
 						</div>
 					) }
 

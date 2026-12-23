@@ -201,6 +201,11 @@ export function OrderListView( {
 				setOrders( [] );
 				setTotal( 0 );
 				setTotalPages( 0 );
+				onSummaryChange( {
+					scope,
+					total: 0,
+					loaded: false,
+				} );
 				setLoadError(
 					extractApiError(
 						error,
@@ -462,6 +467,7 @@ export function OrderListView( {
 				paginationInfo={ paginationInfo }
 				getItemId={ ( item: OrderListItem ) => String( item.id ) }
 				defaultLayouts={ { table: {} } }
+				config={ { perPageSizes: [ 10, 20, 50 ] } }
 				isLoading={ isLoading }
 				searchLabel={ __( 'Search orders', 'inline-order-editor-pro' ) }
 				empty={

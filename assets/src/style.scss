@@ -1397,6 +1397,13 @@ body.woocommerce_page_alkamy-order-builder {
 		color: var( --wpds-color-foreground-content-neutral, #1e1e1e );
 	}
 
+	.alkamy-ob-select-fieldset {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		min-width: 0;
+	}
+
 	.alkamy-ob-terms-preset {
 		max-width: 340px;
 		margin-bottom: var( --wpds-dimension-gap-md, 12px );
