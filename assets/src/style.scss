@@ -6,6 +6,35 @@ body.woocommerce_page_alkamy-invoicing {
 	#wpbody-content {
 		padding-bottom: 52px;
 	}
+
+	// @wordpress/components <Modal> portals into document.body, outside .alkamy-inv-root.
+	.alkamy-inv-modal {
+		display: flex;
+		flex-direction: column;
+		gap: var( --wpds-dimension-gap-lg, 16px );
+		min-width: min( 560px, 85vw );
+
+		&__actions {
+			display: flex;
+			justify-content: flex-end;
+			gap: var( --wpds-dimension-gap-sm, 8px );
+			padding-top: var( --wpds-dimension-padding-md, 12px );
+			border-top: 1px solid var( --wpds-color-stroke-surface-neutral-weak, #f0f0f0 );
+		}
+
+		// Neutralise legacy wp-admin forms.css rules colliding with WPDS ToggleControl inside modals.
+		.components-form-toggle__input,
+		.components-form-toggle__input:checked {
+			background: transparent;
+			border: 0;
+			box-shadow: none;
+
+			&::before {
+				content: none;
+				display: none;
+			}
+		}
+	}
 }
 
 .alkamy-inv-root {
@@ -112,21 +141,6 @@ body.woocommerce_page_alkamy-invoicing {
 
 		@media ( max-width: 960px ) {
 			grid-template-columns: 1fr;
-		}
-	}
-
-	.alkamy-inv-modal {
-		display: flex;
-		flex-direction: column;
-		gap: var( --wpds-dimension-gap-lg, 16px );
-		min-width: min( 560px, 85vw );
-
-		&__actions {
-			display: flex;
-			justify-content: flex-end;
-			gap: var( --wpds-dimension-gap-sm, 8px );
-			padding-top: var( --wpds-dimension-padding-md, 12px );
-			border-top: 1px solid var( --wpds-color-stroke-surface-neutral-weak, #f0f0f0 );
 		}
 	}
 
