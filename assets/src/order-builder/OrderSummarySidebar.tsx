@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import { Button, Notice, TextareaControl } from '@wordpress/components';
-import { copy, external, send } from '@wordpress/icons';
+import { Dashicon } from '../shared/Dashicon';
 import type { InvoicingNotice } from '../types';
 import {
 	buildOrderUrl,
@@ -263,7 +263,7 @@ export function OrderSummarySidebar( {
 					<Button
 						size="compact"
 						variant={ readiness.ready && order.payUrl ? 'primary' : 'secondary' }
-						icon={ copy }
+						icon={ <Dashicon name="clipboard" /> }
 						disabled={ ! readiness.ready || ! order.payUrl }
 						onClick={ () => {
 							void handleCopy( 'pay', order.payUrl );
@@ -278,7 +278,7 @@ export function OrderSummarySidebar( {
 						<Button
 							size="compact"
 							variant="secondary"
-							icon={ external }
+							icon={ <Dashicon name="external" /> }
 							href={ whatsappUrl }
 							target="_blank"
 							rel="noopener noreferrer"
@@ -289,7 +289,7 @@ export function OrderSummarySidebar( {
 						<Button
 							size="compact"
 							variant="secondary"
-							icon={ external }
+							icon={ <Dashicon name="external" /> }
 							disabled
 						>
 							{ __( 'Share via WhatsApp', 'inline-order-editor-pro' ) }
@@ -299,7 +299,7 @@ export function OrderSummarySidebar( {
 					<Button
 						size="compact"
 						variant="secondary"
-						icon={ send }
+						icon={ <Dashicon name="email-alt" /> }
 						disabled={ ! readiness.ready || sendingEmail }
 						isBusy={ sendingEmail }
 						onClick={ () => {

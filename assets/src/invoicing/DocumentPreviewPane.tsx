@@ -11,7 +11,7 @@ import {
 	CustomSelectControl,
 	Notice,
 } from '@wordpress/components';
-import { download, external, update } from '@wordpress/icons';
+import { Dashicon } from '../shared/Dashicon';
 import {
 	buildAdminPostFields,
 	EXPORTABLE_DOCUMENT_TYPES,
@@ -271,7 +271,7 @@ export function DocumentPreviewPane( {
 					<Button
 						size="compact"
 						variant="secondary"
-						icon={ update }
+						icon={ <Dashicon name="update" /> }
 						onClick={ submitPreview }
 					>
 						{ __( 'Refresh preview', 'inline-order-editor-pro' ) }
@@ -380,7 +380,7 @@ export function DocumentPreviewPane( {
 									<Button
 										size="compact"
 										variant="secondary"
-										icon={ external }
+										icon={ <Dashicon name="external" /> }
 										disabled={ exportsDisabled }
 										aria-label={ sprintf(
 											/* translators: %s: Document type name */
@@ -394,7 +394,7 @@ export function DocumentPreviewPane( {
 									<Button
 										size="compact"
 										variant="secondary"
-										icon={ download }
+										icon={ <Dashicon name="download" /> }
 										disabled={ exportsDisabled }
 										aria-label={ sprintf(
 											/* translators: %s: Document type name */
@@ -431,7 +431,7 @@ export function DocumentPreviewPane( {
 										<Button
 											size="compact"
 											variant="secondary"
-											icon={ external }
+											icon={ <Dashicon name="external" /> }
 											disabled={ exportsDisabled }
 											aria-label={ sprintf(
 												/* translators: %s: Refund credit note label */
@@ -451,7 +451,7 @@ export function DocumentPreviewPane( {
 										<Button
 											size="compact"
 											variant="secondary"
-											icon={ download }
+											icon={ <Dashicon name="download" /> }
 											disabled={ exportsDisabled }
 											aria-label={ sprintf(
 												/* translators: %s: Refund credit note label */

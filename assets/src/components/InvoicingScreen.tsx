@@ -309,7 +309,7 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 						isBusy={ isSaving }
 						onClick={ handleSaveClick }
 					>
-						{ __( 'Save documents', 'inline-order-editor-pro' ) }
+						{ __( 'Save Documents', 'inline-order-editor-pro' ) }
 					</Button>
 					<DropdownMenu
 						icon={ moreVertical }

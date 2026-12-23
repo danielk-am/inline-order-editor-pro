@@ -16,7 +16,7 @@ import {
 	Modal,
 	Notice,
 } from '@wordpress/components';
-import { moreVertical, plus } from '@wordpress/icons';
+import { moreVertical } from '@wordpress/icons';
 import type { InvoicingNotice } from '../types';
 import { AdminBreadcrumbs } from '../shared/AdminBreadcrumbs';
 import { extractApiError } from '../shared/apiError';
@@ -334,14 +334,13 @@ export function OrderBuilderAdminScreen( {
 					<Button
 						size="compact"
 						variant="primary"
-						icon={ plus }
 						isBusy={ isCreating }
 						disabled={ isCreating }
 						onClick={ () => {
 							void handleNewOrder();
 						} }
 					>
-						{ __( 'New order', 'inline-order-editor-pro' ) }
+						{ __( 'New Order', 'inline-order-editor-pro' ) }
 					</Button>
 					<DropdownMenu
 						icon={ moreVertical }
@@ -469,20 +468,19 @@ export function OrderBuilderAdminScreen( {
 							void handleSaveDocsClick();
 						} }
 					>
-						{ __( 'Save documents', 'inline-order-editor-pro' ) }
+						{ __( 'Save Documents', 'inline-order-editor-pro' ) }
 					</Button>
 				) : (
 					<Button
 						size="compact"
 						variant="primary"
-						icon={ plus }
 						isBusy={ isCreating }
 						disabled={ isCreating }
 						onClick={ () => {
 							void handleNewOrder();
 						} }
 					>
-						{ __( 'New order', 'inline-order-editor-pro' ) }
+						{ __( 'New Order', 'inline-order-editor-pro' ) }
 					</Button>
 				) }
 				{ overflowMenu }

@@ -5,7 +5,8 @@ import {
 	TextControl,
 	ToggleControl,
 } from '@wordpress/components';
-import { arrowDown, arrowUp, closeSmall, plus } from '@wordpress/icons';
+import { arrowDown, arrowUp, closeSmall } from '@wordpress/icons';
+import { Dashicon } from '../shared/Dashicon';
 import { MAX_CUSTOM_FIELDS, reorderArrayItem } from './documentsHelpers';
 import type { DocumentCustomField } from './types';
 
@@ -117,7 +118,7 @@ export function DocumentCustomFieldsEditor( {
 				<Button
 					variant="secondary"
 					size="compact"
-					icon={ plus }
+					icon={ <Dashicon name="plus-alt2" /> }
 					disabled={ disabled || atLimit }
 					onClick={ handleAdd }
 				>

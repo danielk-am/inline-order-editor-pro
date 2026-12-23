@@ -13,8 +13,8 @@ import {
 	chevronDown,
 	chevronUp,
 	closeSmall,
-	plus,
 } from '@wordpress/icons';
+import { Dashicon } from '../shared/Dashicon';
 import {
 	applyPresetToSections,
 	DOCUMENT_TYPES,
@@ -363,7 +363,7 @@ export function DocumentSectionsEditor( {
 				<Button
 					variant="secondary"
 					size="compact"
-					icon={ plus }
+					icon={ <Dashicon name="plus-alt2" /> }
 					disabled={ disabled || atLimit }
 					onClick={ handleAddSection }
 				>
