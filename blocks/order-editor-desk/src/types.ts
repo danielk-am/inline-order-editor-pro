@@ -44,6 +44,7 @@ export interface SalesDeskBootPayload {
 export interface OrderDeskAddress {
 	firstName: string;
 	lastName: string;
+	company?: string;
 	email?: string;
 	phone?: string;
 	address1: string;
@@ -95,6 +96,7 @@ export interface OrderDeskState {
 	status: string;
 	payable: boolean;
 	editable: boolean;
+	canDiscard?: boolean;
 	lockedReason: string;
 	createdVia: string;
 	hash: string;
@@ -136,4 +138,5 @@ export interface CustomerSearchHit {
 		email: string;
 		phone: string;
 	};
+	shipping?: OrderDeskAddress;
 }

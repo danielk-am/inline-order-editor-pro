@@ -18,7 +18,19 @@ final class Alkamy_Layout_Editor {
   wp_register_script( 'alkamy-document-edit', $base . 'edit.js', array( 'wp-element', 'wp-block-editor', 'wp-components', 'wp-server-side-render', 'wp-i18n' ), '1.2.1', true );
   wp_register_script( 'alkamy-document-save', $base . 'save.js', array(), '1.2.1', true );
   wp_register_script( 'alkamy-document-block', $base . 'index.js', array( 'wp-blocks', 'alkamy-document-edit', 'alkamy-document-save', 'wp-i18n', 'wp-plugins', 'wp-editor', 'wp-data', 'wp-hooks', 'wp-dom-ready' ), '1.2.1', true );
-  wp_localize_script('alkamy-document-block','alkamyLayoutEditor',array('previewUrl'=>wp_nonce_url(admin_url('admin-post.php?action=alkamy_layout_sample'),'alkamy_layout_sample')));
+  wp_localize_script(
+   'alkamy-document-block',
+   'alkamyLayoutEditor',
+   array(
+    'previewUrl' => add_query_arg(
+     array(
+      'action'   => 'alkamy_layout_sample',
+      '_wpnonce' => wp_create_nonce( 'alkamy_layout_sample' ),
+     ),
+     admin_url( 'admin-post.php' )
+    ),
+   )
+  );
   register_block_type( dirname( __DIR__ ) . '/blocks/document-part', array( 'render_callback'=>array( __CLASS__, 'render' ) ) );
   register_block_pattern_category( 'alkamy-documents', array( 'label'=>__( 'PDF document layouts', 'inline-order-editor-pro' ) ) );
   foreach ( array( 'folio-layout'=>array( 'Folio document', self::pattern() ), 'terms'=>array( 'Terms section', '<!-- wp:heading {"level":3} --><h3 class="wp-block-heading">TERMS AND CONDITIONS</h3><!-- /wp:heading --><!-- wp:paragraph --><p>Add your approved terms here.</p><!-- /wp:paragraph -->' ), 'signatures'=>array( 'Signature spaces', '<!-- wp:alkamy/document-part {"part":"signatures"} /-->' ) ) as $slug=>$pattern ) { register_block_pattern( 'alkamy/' . $slug, array( 'title'=>$pattern[0], 'categories'=>array( 'alkamy-documents' ), 'postTypes'=>array( 'alkamy_pdf_layout' ), 'content'=>$pattern[1] ) ); }

@@ -284,12 +284,30 @@ tabs_assert(
 $row = Alkamy_Admin::document_type_row( 'invoice' );
 tabs_assert(
 	'invoice' === $row['id']
+	&& 12 === ( $row['layoutId'] ?? null )
 	&& 'Custom Invoice' === $row['layoutName']
 	&& 'custom' === $row['layoutSource']
 	&& false !== strpos( $row['sampleUrl'], 'action=alkamy_layout_sample' )
 	&& false !== strpos( $row['sampleUrl'], '_wpnonce=' )
 	&& false === strpos( $row['sampleUrl'], '&amp;' ),
-	'document_type_row() returns custom layout details and raw unescaped sampleUrl nonce URL'
+	'document_type_row() returns custom layoutId, details, and raw unescaped sampleUrl nonce URL'
+);
+
+$house_row = Alkamy_Admin::document_type_row( 'quotation' );
+tabs_assert(
+	0 === ( $house_row['layoutId'] ?? null )
+	&& 'house' === ( $house_row['layoutSource'] ?? '' ),
+	'document_type_row() returns integer layoutId 0 for house layout'
+);
+
+$layout_editor_source = (string) file_get_contents( dirname( __DIR__ ) . '/modules/invoicing/includes/class-alkamy-layout-editor.php' );
+$localize_match       = array();
+$found_localize       = 1 === preg_match( '/wp_localize_script\s*\([^;]*alkamyLayoutEditor[^;]*;/s', $layout_editor_source, $localize_match );
+tabs_assert(
+	$found_localize
+	&& false === strpos( $localize_match[0], 'wp_nonce_url(' )
+	&& false !== strpos( $localize_match[0], 'wp_create_nonce' ),
+	'class-alkamy-layout-editor.php does not use wp_nonce_url() for alkamyLayoutEditor.previewUrl'
 );
 
 $_GET['tab']   = 'branding';
@@ -320,32 +338,77 @@ tabs_assert(
 	'presets tab populates presets payload'
 );
 
-// 7. Order mode cleanup.
+// 7. Order mode WPDS upgrade.
+class Alkamy_Rest {
+	public static function documents_payload( $order ) {
+		return array(
+			'orderId'     => $order->get_id(),
+			'orderNumber' => $order->get_order_number(),
+			'numbers'     => array( 'invoice' => 'INV-42' ),
+		);
+	}
+}
 $order                 = new Stub_Order( 42 );
 $GLOBALS['orders'][42] = $order;
 $_GET['order_id']      = 42;
 $_GET['tab']           = 'branding';
+$boot_order            = decode_boot_payload();
+tabs_assert( 0 === $GLOBALS['media_enqueued'], 'order mode does not call wp_enqueue_media() even if tab=branding' );
+tabs_assert(
+	is_array( $boot_order )
+	&& 'order' === ( $boot_order['mode'] ?? '' )
+	&& 42 === ( $boot_order['orderId'] ?? null )
+	&& true === ( $boot_order['orderFound'] ?? null )
+	&& '' === ( $boot_order['orderBuilderOrderUrl'] ?? null )
+	&& 42 === ( $boot_order['initialDocuments']['orderId'] ?? null )
+	&& 'INV-42' === ( $boot_order['initialDocuments']['numbers']['invoice'] ?? '' ),
+	'order mode boot payload sets mode=order, orderId=42, orderFound=true, orderBuilderOrderUrl, and initialDocuments'
+);
+
+if ( ! class_exists( 'IOEFWP_Order_Builder_Admin', false ) ) {
+	class IOEFWP_Order_Builder_Admin {
+		public static function url( $order_id = 0, $tab = '' ) {
+			return 'https://store.test/wp-admin/admin.php?page=alkamy-order-builder&order_id=' . (int) $order_id . ( '' !== $tab ? '&tab=' . $tab : '' );
+		}
+	}
+}
+$boot_order_with_builder = decode_boot_payload();
+tabs_assert(
+	'https://store.test/wp-admin/admin.php?page=alkamy-order-builder&order_id=42&tab=order' === ( $boot_order_with_builder['orderBuilderOrderUrl'] ?? '' ),
+	'order mode boot payload includes orderBuilderOrderUrl when IOEFWP_Order_Builder_Admin is available'
+);
+
 $GLOBALS['enqueued_styles']  = array();
 $GLOBALS['enqueued_scripts'] = array();
-$GLOBALS['media_enqueued']   = 0;
-Alkamy_Admin::enqueue_wpds_assets( 'woocommerce_page_alkamy-invoicing' );
-tabs_assert( 0 === $GLOBALS['media_enqueued'], 'order mode does not call wp_enqueue_media() even if tab=branding' );
-
 ob_start();
 Alkamy_Admin::page();
 $order_page_html = ob_get_clean();
 tabs_assert(
 	false !== strpos( $order_page_html, 'alkamy-inv-workspace--order' )
+	&& false !== strpos( $order_page_html, 'id="alkamy-invoicing-app"' )
+	&& false !== strpos( $order_page_html, 'id="alkamy-invoicing-footer"' )
 	&& false === strpos( $order_page_html, 'Connection and presets' )
 	&& false === strpos( $order_page_html, '<h2>Order ' )
-	&& false !== strpos( $order_page_html, 'alkamy-columns' )
-	&& false !== strpos( $order_page_html, 'Document sections' ),
-	'order mode omits duplicate h2 Order heading and Connection and presets backlink while keeping columns'
+	&& false === strpos( $order_page_html, 'alkamy-columns' ),
+	'order mode renders WPDS mount without legacy Alkamy_Workspace::page() columns'
 );
 tabs_assert(
-	in_array( 'alkamy-admin', $GLOBALS['enqueued_styles'], true )
-	&& in_array( 'alkamy-admin', $GLOBALS['enqueued_scripts'], true ),
-	'order mode enqueues legacy admin.css/admin.js'
+	! in_array( 'alkamy-admin', $GLOBALS['enqueued_styles'], true )
+	&& ! in_array( 'alkamy-admin', $GLOBALS['enqueued_scripts'], true ),
+	'order mode does not enqueue legacy admin.css/admin.js'
+);
+tabs_assert(
+	method_exists( 'Alkamy_Workspace', 'page' ),
+	'Alkamy_Workspace::page() method remains intact'
+);
+
+$_GET['order_id'] = 999;
+ob_start();
+Alkamy_Admin::page();
+$missing_order_html = ob_get_clean();
+tabs_assert(
+	false !== strpos( $missing_order_html, '<noscript><p>Order not found or inaccessible.</p></noscript>' ),
+	'missing order mode wraps fallback error message in <noscript>'
 );
 
 // 8. Direct distribution class on US store shows payments tab and invokes render().

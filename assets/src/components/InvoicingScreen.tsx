@@ -23,6 +23,8 @@ import type {
 	InvoicingTabSlug,
 } from '../types';
 import { resolveLegacyHashRedirect } from '../utils/invoicingHelpers';
+import { AdminBreadcrumbs } from '../shared/AdminBreadcrumbs';
+import { OrderDocumentsWorkspace } from '../invoicing/OrderDocumentsWorkspace';
 import { BrandingTab } from './BrandingTab';
 import { DeliveryTab } from './DeliveryTab';
 import { DocumentsTab } from './DocumentsTab';
@@ -116,9 +118,6 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 	}, [ boot.mode, tabs ] );
 
 	useEffect( () => {
-		if ( boot.mode !== 'settings' ) {
-			return;
-		}
 		const elements = document.querySelectorAll< HTMLElement >(
 			'.alkamy-inv-server-notice'
 		);
@@ -129,7 +128,7 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 			}
 			el.remove();
 		} );
-	}, [ boot.mode, onNotice ] );
+	}, [ onNotice ] );
 
 	useEffect( () => {
 		if ( ! isDirty ) {
@@ -151,8 +150,17 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 		[ tabs, boot.settingsUrl ]
 	);
 
+	const isOrderMode = boot.mode === 'order';
+	const orderId = boot.orderId ?? 0;
+	const orderFound = isOrderMode ? boot.orderFound !== false && orderId > 0 : false;
+
 	const badges = (
 		<div className="alkamy-inv-badges">
+			{ isOrderMode && orderFound && boot.initialDocuments?.orderStatusLabel && (
+				<span className="alkamy-inv-badge alkamy-inv-badge--neutral">
+					{ boot.initialDocuments.orderStatusLabel }
+				</span>
+			) }
 			<span
 				className={ `alkamy-inv-badge alkamy-inv-badge--${
 					status.localPdfAvailable ? 'enabled' : 'warning'
@@ -162,24 +170,26 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 					? __( 'Local PDF ready', 'inline-order-editor-pro' )
 					: __( 'PDF renderer unavailable', 'inline-order-editor-pro' ) }
 			</span>
-			<span
-				className={ `alkamy-inv-badge alkamy-inv-badge--${
-					status.autoDeliveryEnabled ? 'enabled' : 'neutral'
-				}` }
-			>
-				{ status.autoDeliveryEnabled
-					? sprintf(
-						/* translators: %d: Number of enabled customer emails for automatic PDF attachment */
-						_n(
-							'Auto-attach (%d email)',
-							'Auto-attach (%d emails)',
-							status.autoDeliveryEmailCount,
-							'inline-order-editor-pro'
-						),
-						status.autoDeliveryEmailCount
-					)
-					: __( 'Auto-attach off', 'inline-order-editor-pro' ) }
-			</span>
+			{ ! isOrderMode && (
+				<span
+					className={ `alkamy-inv-badge alkamy-inv-badge--${
+						status.autoDeliveryEnabled ? 'enabled' : 'neutral'
+					}` }
+				>
+					{ status.autoDeliveryEnabled
+						? sprintf(
+							/* translators: %d: Number of enabled customer emails for automatic PDF attachment */
+							_n(
+								'Auto-attach (%d email)',
+								'Auto-attach (%d emails)',
+								status.autoDeliveryEmailCount,
+								'inline-order-editor-pro'
+							),
+							status.autoDeliveryEmailCount
+						)
+						: __( 'Auto-attach off', 'inline-order-editor-pro' ) }
+				</span>
+			) }
 			{ status.serviceConfigured && (
 				<span className="alkamy-inv-badge alkamy-inv-badge--enabled">
 					{ status.connectionType === 'oauth'
@@ -190,14 +200,39 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 		</div>
 	);
 
-	const pageTitle =
-		boot.mode === 'order' && boot.orderNumber
+	const orderCrumbLabel =
+		orderFound && boot.orderNumber
 			? sprintf(
 				/* translators: %s: WooCommerce order number */
-				__( 'Invoicing · Order %s', 'inline-order-editor-pro' ),
+				__( 'Order #%s', 'inline-order-editor-pro' ),
 				boot.orderNumber
 			)
+			: __( 'Order', 'inline-order-editor-pro' );
+
+	const pageAriaLabel =
+		isOrderMode
+			? sprintf(
+				/* translators: %s: WooCommerce order label */
+				__( 'Invoicing · %s', 'inline-order-editor-pro' ),
+				orderCrumbLabel
+			)
 			: __( 'Invoicing', 'inline-order-editor-pro' );
+
+	const pageTitle = isOrderMode ? undefined : __( 'Invoicing', 'inline-order-editor-pro' );
+
+	const pageBreadcrumbs = isOrderMode ? (
+		<AdminBreadcrumbs
+			items={ [
+				{
+					label: __( 'Invoicing', 'inline-order-editor-pro' ),
+					href: boot.settingsUrl,
+				},
+				{
+					label: orderCrumbLabel,
+				},
+			] }
+		/>
+	) : undefined;
 
 	const pageSubTitle = useMemo( () => {
 		if ( boot.mode === 'order' ) {
@@ -249,17 +284,73 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 			: undefined;
 
 	const defaultHeaderActions = useMemo( () => {
-		if ( boot.mode === 'order' ) {
+		if ( isOrderMode ) {
+			if ( ! orderFound ) {
+				return (
+					<div className="alkamy-inv-header-actions">
+						<Button size="compact" variant="secondary" href={ boot.settingsUrl }>
+							{ __( 'Invoicing Settings', 'inline-order-editor-pro' ) }
+						</Button>
+					</div>
+				);
+			}
+
 			return (
 				<div className="alkamy-inv-header-actions">
-					<Button size="compact" variant="secondary" href={ boot.settingsUrl }>
-						{ __( 'Invoicing Settings', 'inline-order-editor-pro' ) }
-					</Button>
-					{ boot.orderEditUrl && (
-						<Button size="compact" variant="primary" href={ boot.orderEditUrl }>
-							{ __( 'Edit Order', 'inline-order-editor-pro' ) }
-						</Button>
+					{ isDirty && (
+						<span className="alkamy-inv-unsaved" role="status">
+							{ __( 'Unsaved changes', 'inline-order-editor-pro' ) }
+						</span>
 					) }
+					<Button
+						size="compact"
+						variant="primary"
+						disabled={ ! isDirty || isSaving }
+						isBusy={ isSaving }
+						onClick={ handleSaveClick }
+					>
+						{ __( 'Save Documents', 'inline-order-editor-pro' ) }
+					</Button>
+					<DropdownMenu
+						icon={ moreVertical }
+						label={ __( 'More actions', 'inline-order-editor-pro' ) }
+						toggleProps={ {
+							size: 'compact',
+						} }
+					>
+						{ ( { onClose } ) => (
+							<MenuGroup label={ __( 'Order actions', 'inline-order-editor-pro' ) }>
+								{ boot.orderBuilderOrderUrl && (
+									<MenuItem
+										onClick={ () => {
+											onClose();
+											window.location.assign( boot.orderBuilderOrderUrl! );
+										} }
+									>
+										{ __( 'Open in Order Builder', 'inline-order-editor-pro' ) }
+									</MenuItem>
+								) }
+								{ boot.orderEditUrl && (
+									<MenuItem
+										onClick={ () => {
+											onClose();
+											window.location.assign( boot.orderEditUrl );
+										} }
+									>
+										{ __( 'Classic edit', 'inline-order-editor-pro' ) }
+									</MenuItem>
+								) }
+								<MenuItem
+									onClick={ () => {
+										onClose();
+										window.location.assign( boot.settingsUrl );
+									} }
+								>
+									{ __( 'Invoicing Settings', 'inline-order-editor-pro' ) }
+								</MenuItem>
+							</MenuGroup>
+						) }
+					</DropdownMenu>
 				</div>
 			);
 		}
@@ -373,14 +464,16 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 	}, [
 		activeTab,
 		boot.layoutsListUrl,
-		boot.mode,
 		boot.newLayoutUrl,
+		boot.orderBuilderOrderUrl,
 		boot.orderEditUrl,
 		boot.ordersUrl,
 		boot.settingsUrl,
 		handleSaveClick,
 		isDirty,
+		isOrderMode,
 		isSaving,
+		orderFound,
 		status.presetCount,
 		tabHref,
 	] );
@@ -388,8 +481,42 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 	const headerActions = customHeaderActions ?? defaultHeaderActions;
 
 	const renderTabBody = () => {
-		if ( boot.mode !== 'settings' ) {
-			return null;
+		if ( isOrderMode ) {
+			if ( ! orderFound ) {
+				return (
+					<div className="alkamy-inv-settings">
+						<section className="alkamy-inv-section alkamy-inv-measure">
+							<div className="alkamy-inv-inline-notice">
+								<Notice status="error" isDismissible={ false }>
+									{ __(
+										'Order not found or inaccessible.',
+										'inline-order-editor-pro'
+									) }
+								</Notice>
+							</div>
+							<Button
+								size="compact"
+								variant="secondary"
+								href={ boot.settingsUrl }
+							>
+								{ __( 'Back to Invoicing', 'inline-order-editor-pro' ) }
+							</Button>
+						</section>
+					</div>
+				);
+			}
+
+			return (
+				<OrderDocumentsWorkspace
+					orderId={ orderId }
+					initialData={ boot.initialDocuments ?? null }
+					restNamespace={ boot.restNamespace || 'alkamy-invoicing/v1' }
+					returnTarget="invoicing"
+					onNotice={ onNotice }
+					onDirtyChange={ onDirtyChange }
+					onRegisterSave={ onRegisterSave }
+				/>
+			);
 		}
 
 		switch ( activeTab ) {
@@ -437,6 +564,8 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 	return (
 		<Page
 			title={ pageTitle }
+			breadcrumbs={ pageBreadcrumbs }
+			ariaLabel={ pageAriaLabel }
 			badges={ badges }
 			subTitle={ pageSubTitle }
 			actions={ headerActions }

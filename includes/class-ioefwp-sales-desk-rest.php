@@ -198,31 +198,89 @@ final class IOEFWP_Sales_Desk_Rest {
 	}
 
 	/**
-	 * Lists up to 10 recent pending orders created via the Order Builder.
+	 * Lists shop orders with optional scope, search, sorting, and pagination.
+	 * Defaults to the 10 most recent pending Order Builder orders for backward compatibility.
 	 *
+	 * @param WP_REST_Request|null $request Optional REST request.
 	 * @return WP_REST_Response
 	 */
-	public static function list_orders() {
-		$raw_orders = function_exists( 'wc_get_orders' )
-			? wc_get_orders(
-				array(
-					'status'      => array( 'pending' ),
-					'created_via' => IOEFWP_Sales_Desk::CREATED_VIA,
-					'limit'       => self::RECENT_ORDERS_LIMIT,
-					'orderby'     => 'date',
-					'order'       => 'DESC',
-					'type'        => 'shop_order',
-				)
-			)
-			: array();
+	public static function list_orders( $request = null ) {
+		$has_param = $request && method_exists( $request, 'get_param' );
 
-		$orders = array();
+		$raw_scope = $has_param ? $request->get_param( 'scope' ) : null;
+		$scope     = is_string( $raw_scope ) ? sanitize_key( $raw_scope ) : 'order_builder';
+		if ( ! in_array( $scope, array( 'order_builder', 'pending', 'all' ), true ) ) {
+			$scope = 'order_builder';
+		}
 
-		foreach ( (array) $raw_orders as $order ) {
+		$raw_search = $has_param ? $request->get_param( 'search' ) : null;
+		$search     = is_scalar( $raw_search ) ? sanitize_text_field( (string) $raw_search ) : '';
+		if ( '' !== $search && 1 === preg_match( '/^#\d+$/', $search ) ) {
+			$search = substr( $search, 1 );
+		}
+
+		$raw_page = $has_param ? $request->get_param( 'page' ) : null;
+		$page     = is_scalar( $raw_page ) && is_numeric( $raw_page ) ? max( 1, (int) $raw_page ) : 1;
+
+		$raw_per_page = $has_param ? $request->get_param( 'per_page' ) : null;
+		$per_page     = is_scalar( $raw_per_page ) && is_numeric( $raw_per_page )
+			? min( 50, max( 1, (int) $raw_per_page ) )
+			: self::RECENT_ORDERS_LIMIT;
+
+		$raw_orderby = $has_param ? $request->get_param( 'orderby' ) : null;
+		$orderby     = is_string( $raw_orderby ) ? sanitize_key( $raw_orderby ) : 'date';
+		if ( ! in_array( $orderby, array( 'date', 'total', 'id' ), true ) ) {
+			$orderby = 'date';
+		}
+
+		$raw_order = $has_param ? $request->get_param( 'order' ) : null;
+		$order_dir = is_string( $raw_order ) ? strtoupper( trim( $raw_order ) ) : 'DESC';
+		if ( ! in_array( $order_dir, array( 'ASC', 'DESC' ), true ) ) {
+			$order_dir = 'DESC';
+		}
+
+		$query_args = array(
+			'limit'    => $per_page,
+			'page'     => $page,
+			'paginate' => true,
+			'orderby'  => $orderby,
+			'order'    => $order_dir,
+			'type'     => 'shop_order',
+		);
+
+		if ( 'order_builder' === $scope ) {
+			$query_args['status']      = array( 'pending' );
+			$query_args['created_via'] = IOEFWP_Sales_Desk::CREATED_VIA;
+		} elseif ( 'pending' === $scope ) {
+			$query_args['status'] = array( 'pending' );
+		} elseif ( function_exists( 'wc_get_order_statuses' ) ) {
+			$query_args['status'] = array_keys( wc_get_order_statuses() );
+		}
+
+		if ( '' !== $search ) {
+			$query_args['s'] = $search;
+		}
+
+		$result       = function_exists( 'wc_get_orders' ) ? wc_get_orders( $query_args ) : array();
+		$is_paginated = is_object( $result ) && isset( $result->orders );
+		$raw_orders   = $is_paginated ? (array) $result->orders : ( is_array( $result ) ? $result : array() );
+		$matched      = array();
+
+		foreach ( $raw_orders as $order ) {
 			if ( ! $order instanceof WC_Order ) {
 				continue;
 			}
-			if ( 'pending' !== $order->get_status() || IOEFWP_Sales_Desk::CREATED_VIA !== $order->get_created_via() ) {
+
+			$status      = (string) $order->get_status();
+			$created_via = (string) $order->get_created_via();
+
+			if ( 'order_builder' === $scope && ( 'pending' !== $status || IOEFWP_Sales_Desk::CREATED_VIA !== $created_via ) ) {
+				continue;
+			}
+			if ( 'pending' === $scope && 'pending' !== $status ) {
+				continue;
+			}
+			if ( 'all' === $scope && in_array( $status, array( 'trash', 'auto-draft', 'checkout-draft' ), true ) ) {
 				continue;
 			}
 			if ( ! current_user_can( 'edit_shop_order', $order->get_id() ) ) {
@@ -235,22 +293,54 @@ final class IOEFWP_Sales_Desk_Rest {
 			}
 
 			$date_created = $order->get_date_created();
+			$payable      = 'pending' === $status && (bool) $order->needs_payment();
+			$status_label = function_exists( 'wc_get_order_status_name' ) ? (string) wc_get_order_status_name( $status ) : $status;
 
-			$orders[] = array(
+			$matched[] = array(
 				'id'           => (int) $order->get_id(),
 				'number'       => (string) $order->get_order_number(),
-				'status'       => (string) $order->get_status(),
+				'status'       => $status,
+				'statusLabel'  => $status_label,
 				'customerName' => $customer_name,
+				'email'        => (string) $order->get_billing_email(),
+				'createdVia'   => $created_via,
+				'itemCount'    => count( (array) $order->get_items( 'line_item' ) ),
 				'total'        => IOEFW_Orders::plain_price( $order->get_total(), $order ),
+				'totalRaw'     => (float) $order->get_total(),
+				'currency'     => (string) $order->get_currency(),
 				'created'      => $date_created && is_callable( array( $date_created, 'date' ) ) ? $date_created->date( 'c' ) : '',
+				'editable'     => true === IOEFW_Orders::can_edit( $order ) && 'pending' === $status,
+				'payUrl'       => $payable ? (string) $order->get_checkout_payment_url() : '',
+				'editUrl'      => (string) $order->get_edit_order_url(),
 			);
-
-			if ( count( $orders ) >= self::RECENT_ORDERS_LIMIT ) {
-				break;
-			}
 		}
 
-		return self::respond( array( 'orders' => $orders ), 200 );
+		if ( $is_paginated ) {
+			$total       = isset( $result->total ) ? (int) $result->total : count( $matched );
+			$total_pages = isset( $result->max_num_pages )
+				? (int) $result->max_num_pages
+				: ( $total > 0 ? (int) ceil( $total / $per_page ) : 0 );
+			$orders      = $matched;
+		} else {
+			$total       = count( $matched );
+			$total_pages = $total > 0 ? (int) ceil( $total / $per_page ) : 0;
+			$orders      = array_slice( $matched, 0, $per_page );
+		}
+
+		$response = self::respond(
+			array(
+				'orders'     => $orders,
+				'total'      => $total,
+				'totalPages' => $total_pages,
+				'page'       => $page,
+				'perPage'    => $per_page,
+			),
+			200
+		);
+		$response->header( 'X-WP-Total', (string) $total );
+		$response->header( 'X-WP-TotalPages', (string) $total_pages );
+
+		return $response;
 	}
 
 	/**
@@ -406,6 +496,9 @@ final class IOEFWP_Sales_Desk_Rest {
 			'postcode'   => self::clean_text_field( $billing_in, 'postcode' ),
 			'country'    => wc_strtoupper( self::clean_text_field( $billing_in, 'country' ) ),
 		);
+		if ( array_key_exists( 'company', $billing_in ) ) {
+			$billing['company'] = self::clean_text_field( $billing_in, 'company' );
+		}
 
 		$order->set_address( $billing, 'billing' );
 
@@ -427,6 +520,7 @@ final class IOEFWP_Sales_Desk_Rest {
 			$shipping = array(
 				'first_name' => $billing['first_name'],
 				'last_name'  => $billing['last_name'],
+				'company'    => (string) $order->get_billing_company(),
 				'address_1'  => $billing['address_1'],
 				'address_2'  => $billing['address_2'],
 				'city'       => $billing['city'],
@@ -447,6 +541,9 @@ final class IOEFWP_Sales_Desk_Rest {
 				'postcode'   => self::clean_text_field( $shipping_in, 'postcode' ),
 				'country'    => wc_strtoupper( self::clean_text_field( $shipping_in, 'country' ) ),
 			);
+			if ( array_key_exists( 'company', $shipping_in ) ) {
+				$shipping['company'] = self::clean_text_field( $shipping_in, 'company' );
+			}
 			$order->set_address( $shipping, 'shipping' );
 		}
 		// When shippingSameAsBilling is omitted or false without a shipping payload, preserve existing shipping.
@@ -854,32 +951,52 @@ final class IOEFWP_Sales_Desk_Rest {
 				continue;
 			}
 
-			$first_name = '';
-			$last_name  = '';
-			$email      = isset( $user->user_email ) ? (string) $user->user_email : '';
-			$phone      = '';
-			$address_1  = '';
-			$address_2  = '';
-			$city       = '';
-			$state      = '';
-			$postcode   = '';
-			$country    = '';
+			$first_name          = '';
+			$last_name           = '';
+			$company             = '';
+			$email               = isset( $user->user_email ) ? (string) $user->user_email : '';
+			$phone               = '';
+			$address_1           = '';
+			$address_2           = '';
+			$city                = '';
+			$state               = '';
+			$postcode            = '';
+			$country             = '';
+			$shipping_first_name = '';
+			$shipping_last_name  = '';
+			$shipping_company    = '';
+			$shipping_address_1  = '';
+			$shipping_address_2  = '';
+			$shipping_city       = '';
+			$shipping_state      = '';
+			$shipping_postcode   = '';
+			$shipping_country    = '';
 
 			if ( class_exists( 'WC_Customer' ) ) {
 				$customer   = new WC_Customer( $user_id );
 				$first_name = (string) $customer->get_billing_first_name();
 				$last_name  = (string) $customer->get_billing_last_name();
+				$company    = (string) $customer->get_billing_company();
 				$cust_email = (string) $customer->get_billing_email();
 				if ( '' !== $cust_email ) {
 					$email = $cust_email;
 				}
-				$phone     = (string) $customer->get_billing_phone();
-				$address_1 = (string) $customer->get_billing_address_1();
-				$address_2 = (string) $customer->get_billing_address_2();
-				$city      = (string) $customer->get_billing_city();
-				$state     = (string) $customer->get_billing_state();
-				$postcode  = (string) $customer->get_billing_postcode();
-				$country   = (string) $customer->get_billing_country();
+				$phone               = (string) $customer->get_billing_phone();
+				$address_1           = (string) $customer->get_billing_address_1();
+				$address_2           = (string) $customer->get_billing_address_2();
+				$city                = (string) $customer->get_billing_city();
+				$state               = (string) $customer->get_billing_state();
+				$postcode            = (string) $customer->get_billing_postcode();
+				$country             = (string) $customer->get_billing_country();
+				$shipping_first_name = (string) $customer->get_shipping_first_name();
+				$shipping_last_name  = (string) $customer->get_shipping_last_name();
+				$shipping_company    = (string) $customer->get_shipping_company();
+				$shipping_address_1  = (string) $customer->get_shipping_address_1();
+				$shipping_address_2  = (string) $customer->get_shipping_address_2();
+				$shipping_city       = (string) $customer->get_shipping_city();
+				$shipping_state      = (string) $customer->get_shipping_state();
+				$shipping_postcode   = (string) $customer->get_shipping_postcode();
+				$shipping_country    = (string) $customer->get_shipping_country();
 			}
 
 			$name = trim( $first_name . ' ' . $last_name );
@@ -888,13 +1005,14 @@ final class IOEFWP_Sales_Desk_Rest {
 			}
 
 			$found[] = array(
-				'id'      => $user_id,
-				'name'    => $name,
-				'email'   => $email,
-				'phone'   => $phone,
-				'billing' => array(
+				'id'       => $user_id,
+				'name'     => $name,
+				'email'    => $email,
+				'phone'    => $phone,
+				'billing'  => array(
 					'firstName' => $first_name,
 					'lastName'  => $last_name,
+					'company'   => $company,
 					'email'     => $email,
 					'phone'     => $phone,
 					'address1'  => $address_1,
@@ -903,6 +1021,17 @@ final class IOEFWP_Sales_Desk_Rest {
 					'state'     => $state,
 					'postcode'  => $postcode,
 					'country'   => $country,
+				),
+				'shipping' => array(
+					'firstName' => $shipping_first_name,
+					'lastName'  => $shipping_last_name,
+					'company'   => $shipping_company,
+					'address1'  => $shipping_address_1,
+					'address2'  => $shipping_address_2,
+					'city'      => $shipping_city,
+					'state'     => $shipping_state,
+					'postcode'  => $shipping_postcode,
+					'country'   => $shipping_country,
 				),
 			);
 
@@ -920,14 +1049,21 @@ final class IOEFWP_Sales_Desk_Rest {
 	 * @param WC_Order $order The order.
 	 * @return array
 	 */
-	private static function serialize_order( WC_Order $order ) {
-		$status    = (string) $order->get_status();
-		$can_edit  = IOEFW_Orders::can_edit( $order );
-		$inclusive = IOEFW_Orders::amounts_include_tax( $order );
-		$state     = IOEFW_Orders::get_state( $order );
-		$payable   = 'pending' === $status && (bool) $order->needs_payment();
-		$editable  = true === $can_edit && 'pending' === $status;
-		$decimals  = wc_get_price_decimals();
+	public static function serialize_order( WC_Order $order ) {
+		$status             = (string) $order->get_status();
+		$can_edit           = IOEFW_Orders::can_edit( $order );
+		$inclusive          = IOEFW_Orders::amounts_include_tax( $order );
+		$state              = IOEFW_Orders::get_state( $order );
+		$payable            = 'pending' === $status && (bool) $order->needs_payment();
+		$editable           = true === $can_edit && 'pending' === $status;
+		$is_paid            = ( is_callable( array( $order, 'is_paid' ) ) && $order->is_paid() )
+			|| ( is_callable( array( $order, 'get_date_paid' ) ) && $order->get_date_paid() );
+		$has_transaction_id = is_callable( array( $order, 'get_transaction_id' ) ) && '' !== trim( (string) $order->get_transaction_id() );
+		$can_discard        = IOEFWP_Sales_Desk::CREATED_VIA === (string) $order->get_created_via()
+			&& $editable
+			&& ! $is_paid
+			&& ! $has_transaction_id;
+		$decimals           = wc_get_price_decimals();
 
 		if ( is_wp_error( $can_edit ) ) {
 			$locked_reason = $can_edit->get_error_message();
@@ -945,6 +1081,7 @@ final class IOEFWP_Sales_Desk_Rest {
 			'linkCustomer' => $customer_id > 0,
 			'firstName'    => (string) $order->get_billing_first_name(),
 			'lastName'     => (string) $order->get_billing_last_name(),
+			'company'      => (string) $order->get_billing_company(),
 			'email'        => (string) $order->get_billing_email(),
 			'phone'        => (string) $order->get_billing_phone(),
 			'address1'     => (string) $order->get_billing_address_1(),
@@ -958,6 +1095,7 @@ final class IOEFWP_Sales_Desk_Rest {
 		$shipping = array(
 			'firstName' => (string) $order->get_shipping_first_name(),
 			'lastName'  => (string) $order->get_shipping_last_name(),
+			'company'   => (string) $order->get_shipping_company(),
 			'address1'  => (string) $order->get_shipping_address_1(),
 			'address2'  => (string) $order->get_shipping_address_2(),
 			'city'      => (string) $order->get_shipping_city(),
@@ -1046,6 +1184,7 @@ final class IOEFWP_Sales_Desk_Rest {
 			'status'                => $status,
 			'payable'               => $payable,
 			'editable'              => $editable,
+			'canDiscard'            => $can_discard,
 			'lockedReason'          => $locked_reason,
 			'createdVia'            => (string) $order->get_created_via(),
 			'hash'                  => IOEFW_Orders::items_hash( $order ),

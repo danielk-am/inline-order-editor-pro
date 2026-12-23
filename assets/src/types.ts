@@ -1,3 +1,5 @@
+import type { OrderDocumentsPayload } from './invoicing/types';
+
 export type InvoicingTabSlug =
 	| 'documents'
 	| 'branding'
@@ -76,6 +78,7 @@ export interface InvoicingStatus {
 export interface DocumentTypeRow {
 	id: string;
 	label: string;
+	layoutId?: number;
 	layoutName: string;
 	layoutSource: 'house' | 'custom';
 	layoutEditUrl: string;
@@ -103,6 +106,10 @@ export interface InvoicingTabShellProps {
 export interface InvoicingBootPayload {
 	version: string;
 	mode: 'settings' | 'order';
+	orderId?: number;
+	orderFound?: boolean;
+	orderBuilderOrderUrl?: string;
+	initialDocuments?: OrderDocumentsPayload | null;
 	activeTab: InvoicingTabSlug;
 	tabs: InvoicingTabItem[];
 	restNamespace: string;
