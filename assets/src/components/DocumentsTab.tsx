@@ -26,6 +26,13 @@ function resolveInitialLayoutKey(
 	doc: DocumentTypeRow,
 	availableLayouts: LayoutOption[]
 ): string {
+	if (
+		typeof doc.layoutId === 'number' &&
+		Number.isInteger( doc.layoutId ) &&
+		doc.layoutId >= 0
+	) {
+		return String( doc.layoutId );
+	}
 	if ( doc.layoutSource !== 'custom' ) {
 		return '0';
 	}
