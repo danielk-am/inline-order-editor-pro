@@ -4,9 +4,10 @@ import '@wordpress/theme/design-tokens.css';
 import '@wordpress/dataviews/build-style/style.css';
 import { InvoicingScreen } from './components/InvoicingScreen';
 import { InvoicingFooter } from './components/InvoicingFooter';
+import { OrderBuilderAdminScreen } from './order-builder/OrderBuilderAdminScreen';
 import './style.scss';
 
-function App( { footerMount }: { footerMount: HTMLElement | null } ) {
+function InvoicingApp( { footerMount }: { footerMount: HTMLElement | null } ) {
 	const boot = window.alkamyInvoicingBoot;
 	if ( ! boot ) {
 		return null;
@@ -26,8 +27,42 @@ function App( { footerMount }: { footerMount: HTMLElement | null } ) {
 	);
 }
 
-const mount = document.getElementById( 'alkamy-invoicing-app' );
-if ( mount ) {
+function OrderBuilderApp( {
+	footerMount,
+}: {
+	footerMount: HTMLElement | null;
+} ) {
+	const boot = window.alkamyOrderBuilderBoot;
+	if ( ! boot ) {
+		return null;
+	}
+
+	return (
+		<ThemeProvider>
+			<OrderBuilderAdminScreen boot={ boot } />
+			{ footerMount &&
+				createPortal(
+					<ThemeProvider>
+						<InvoicingFooter version={ boot.version } />
+					</ThemeProvider>,
+					footerMount
+				) }
+		</ThemeProvider>
+	);
+}
+
+const invoicingMount = document.getElementById( 'alkamy-invoicing-app' );
+if ( invoicingMount ) {
 	const footerMount = document.getElementById( 'alkamy-invoicing-footer' );
-	createRoot( mount ).render( <App footerMount={ footerMount } /> );
+	createRoot( invoicingMount ).render(
+		<InvoicingApp footerMount={ footerMount } />
+	);
+}
+
+const orderBuilderMount = document.getElementById( 'alkamy-order-builder-app' );
+if ( orderBuilderMount ) {
+	const footerMount = document.getElementById( 'alkamy-order-builder-footer' );
+	createRoot( orderBuilderMount ).render(
+		<OrderBuilderApp footerMount={ footerMount } />
+	);
 }
