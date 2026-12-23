@@ -187,7 +187,8 @@ export function OrderSummarySidebar( {
 			className="alkamy-ob-summary"
 			aria-label={ __( 'Order summary and share actions', 'inline-order-editor-pro' ) }
 		>
-			<section className="alkamy-inv-section">
+			<div className="alkamy-ob-summary__inner">
+				<section className="alkamy-inv-section">
 				<h2>{ __( 'Order summary', 'inline-order-editor-pro' ) }</h2>
 				<dl className="alkamy-ob-totals">
 					<div className="alkamy-ob-totals__row">
@@ -380,6 +381,7 @@ export function OrderSummarySidebar( {
 					</div>
 				</section>
 			) }
+			</div>
 		</aside>
 	);
 }

@@ -763,7 +763,7 @@ body.woocommerce_page_alkamy-order-builder {
 	.alkamy-doc-workspace {
 		display: grid;
 		grid-template-columns: minmax( 0, 1fr ) minmax( 360px, 46% );
-		align-items: start;
+		align-items: stretch;
 		background: var( --wpds-color-background-surface-neutral-strong, #ffffff );
 		flex: 1 0 auto;
 
@@ -947,17 +947,23 @@ body.woocommerce_page_alkamy-order-builder {
 	}
 
 	.alkamy-doc-preview {
-		position: sticky;
-		top: 48px;
 		padding: 0 var( --wpds-dimension-padding-2xl, 24px ) var( --wpds-dimension-padding-2xl, 24px );
 		border-left: 1px solid var( --wpds-color-stroke-surface-neutral-weak, #f0f0f0 );
 		background: var( --wpds-color-background-surface-neutral-strong, #ffffff );
 		min-width: 0;
 
+		&__inner {
+			position: sticky;
+			top: 48px;
+		}
+
 		@media ( max-width: 960px ) {
-			position: static;
 			border-left: 0;
 			border-top: 1px solid var( --wpds-color-stroke-surface-neutral-weak, #f0f0f0 );
+
+			&__inner {
+				position: static;
+			}
 		}
 
 		&__controls {
@@ -1151,7 +1157,7 @@ body.woocommerce_page_alkamy-order-builder {
 	.alkamy-ob-workspace {
 		display: grid;
 		grid-template-columns: minmax( 0, 1fr ) 360px;
-		align-items: start;
+		align-items: stretch;
 		background: var( --wpds-color-background-surface-neutral-strong, #ffffff );
 		flex: 1 0 auto;
 
@@ -1428,17 +1434,23 @@ body.woocommerce_page_alkamy-order-builder {
 	}
 
 	.alkamy-ob-summary {
-		position: sticky;
-		top: 48px;
 		padding: 0 var( --wpds-dimension-padding-2xl, 24px ) var( --wpds-dimension-padding-2xl, 24px );
 		border-left: 1px solid var( --wpds-color-stroke-surface-neutral-weak, #f0f0f0 );
 		background: var( --wpds-color-background-surface-neutral-strong, #ffffff );
 		min-width: 0;
 
+		&__inner {
+			position: sticky;
+			top: 48px;
+		}
+
 		@media ( max-width: 960px ) {
-			position: static;
 			border-left: 0;
 			border-top: 1px solid var( --wpds-color-stroke-surface-neutral-weak, #f0f0f0 );
+
+			&__inner {
+				position: static;
+			}
 		}
 
 		&__actions {

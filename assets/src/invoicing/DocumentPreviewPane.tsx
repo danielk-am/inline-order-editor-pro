@@ -264,7 +264,8 @@ export function DocumentPreviewPane( {
 
 	return (
 		<aside className="alkamy-doc-preview">
-			<section className="alkamy-inv-section">
+			<div className="alkamy-doc-preview__inner">
+				<section className="alkamy-inv-section">
 				<div className="alkamy-doc-section-header">
 					<h2>{ __( 'Live draft preview', 'inline-order-editor-pro' ) }</h2>
 					<Button
@@ -565,6 +566,7 @@ export function DocumentPreviewPane( {
 					</div>
 				) }
 			</section>
+			</div>
 		</aside>
 	);
 }
