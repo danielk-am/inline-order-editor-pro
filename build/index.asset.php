@@ -4,6 +4,7 @@
 		'react-dom',
 		'react-jsx-runtime',
 		'wp-a11y',
+		'wp-api-fetch',
 		'wp-components',
 		'wp-compose',
 		'wp-data',
@@ -15,5 +16,5 @@
 		'wp-primitives',
 		'wp-warning'
 	),
-	'version' => '81a677031c8627c1a5f9'
+	'version' => '37ff3de53b3dd47d2ec8'
 );
