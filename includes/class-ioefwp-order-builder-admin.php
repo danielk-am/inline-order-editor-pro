@@ -138,7 +138,7 @@ final class IOEFWP_Order_Builder_Admin {
 
 		$invoicing_active     = self::invoicing_active();
 		$can_manage_invoicing = self::invoicing_available();
-		$active_tab           = self::active_tab( $order_id );
+		$active_tab           = self::active_tab( $order_found ? $order_id : 0 );
 
 		$tabs = array();
 		if ( $order_id > 0 && $order_found ) {
@@ -189,7 +189,7 @@ final class IOEFWP_Order_Builder_Admin {
 			: null;
 
 		return array(
-			'version'                => defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.6.0',
+			'version'                => defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.7.0',
 			'mode'                   => $mode,
 			'orderId'                => $order_id,
 			'orderFound'             => $order_found,
@@ -234,7 +234,7 @@ final class IOEFWP_Order_Builder_Admin {
 
 		$plugin_dir       = plugin_dir_path( IOEFWP_PLUGIN_FILE );
 		$plugin_url       = plugin_dir_url( IOEFWP_PLUGIN_FILE );
-		$fallback_version = defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.6.0';
+		$fallback_version = defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.7.0';
 		$asset_file       = $plugin_dir . 'build/index.asset.php';
 		$asset            = is_readable( $asset_file )
 			? include $asset_file

@@ -365,7 +365,6 @@ final class Alkamy_Admin {
   if ( ! $is_terms ) { echo ' <button type="button" class="button alkamy-remove">' . esc_html__( 'Remove section', 'inline-order-editor-pro' ) . '</button>'; } else { echo '<p class="description">' . esc_html__( 'Clear the content to omit order terms. Saved terms also appear in enabled WooCommerce emails and on the customer’s order page.', 'inline-order-editor-pro' ) . '</p>'; }
   echo '</fieldset>';
  }
- private static function order_page( $order ) { Alkamy_Workspace::page( $order ); }
  public static function connect_return() {
   if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'Access denied', '', array( 'response'=>403 ) ); }
   check_admin_referer( 'alkamy_connect_return' );

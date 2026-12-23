@@ -432,10 +432,11 @@ ob_assert(
 	&& false === $missing_boot['orderFound']
 	&& '' === $missing_boot['orderNumber']
 	&& '' === $missing_boot['classicOrderEditUrl']
+	&& 'order' === $missing_boot['activeTab']
 	&& array() === $missing_boot['tabs']
 	&& null === $missing_boot['initialOrder']
 	&& null === $missing_boot['initialDocuments'],
-	'missing order_id sets orderFound=false, tabs=[], initialOrder=null, initialDocuments=null'
+	'missing order_id sets orderFound=false, activeTab=order, tabs=[], initialOrder=null, initialDocuments=null'
 );
 
 // Unauthorized order_id=25 sets orderFound=false.
@@ -449,10 +450,11 @@ $unauth_boot = IOEFWP_Order_Builder_Admin::boot_payload();
 ob_assert(
 	'order' === $unauth_boot['mode']
 	&& false === $unauth_boot['orderFound']
+	&& 'order' === $unauth_boot['activeTab']
 	&& array() === $unauth_boot['tabs']
 	&& null === $unauth_boot['initialOrder']
 	&& null === $unauth_boot['initialDocuments'],
-	'unauthorized order_id sets orderFound=false, tabs=[], initialOrder=null, initialDocuments=null'
+	'unauthorized order_id sets orderFound=false, activeTab=order, tabs=[], initialOrder=null, initialDocuments=null'
 );
 
 // 9. Alkamy_Order_Enhancements::header() renders link without duplicate from fallback hook.

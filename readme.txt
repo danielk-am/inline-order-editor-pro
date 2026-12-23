@@ -4,7 +4,7 @@ Tags: woocommerce, phone orders, manual orders, order discount, repeat order
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,7 +50,7 @@ Save order changes before relying on a final PDF. An export does not charge a cu
 
 == Installation ==
 
-1. Install and activate WooCommerce and Alkamy Order Editor for WooCommerce. Use the current Free 1.0.10-alpha package with Pro 1.6.0.
+1. Install and activate WooCommerce and Alkamy Order Editor for WooCommerce. Use the current Free 1.0.10-alpha package with Pro 1.7.0.
 2. Upload the Pro ZIP under Plugins > Add Plugin > Upload Plugin, then activate it.
 3. Set your logo and business details under WooCommerce > Invoicing > Document branding and PDF layouts.
 4. Open an order and enable Invoicing mode. Edit the sections and save the order.
@@ -104,6 +104,11 @@ Stripe terms: https://stripe.com/legal
 5. Preview and download buttons for each document.
 
 == Changelog ==
+
+= 1.7.0 =
+* Add the WooCommerce > Order Builder WPDS Admin UI screen (`alkamy-order-builder`) with a `DataViews` order list, scope filters, draft creation, inline order editor, terms presets, and WhatsApp/payment-link sharing.
+* Upgrade the WooCommerce > Invoicing per-order workspace (`alkamy-invoicing&order_id=<id>`) and Order Builder Documents & PDF tab to WPDS backed by `alkamy-invoicing/v1` per-order documents REST endpoints, live HTML preview, dirty-number export guards, and PDF preview/download.
+* Add an Open in Order Builder link on the classic Edit Order screen, add company fields and order list scopes to `alkamy-order-editor/v1`, and fix layout preview nonce encoding.
 
 = 1.6.0 =
 * Add the staff-only `alkamy/order-builder` Order Builder Gutenberg block for creating pending orders, editing items, discounts, delivery details, and saved terms, and sharing WhatsApp order summaries and payment links.
