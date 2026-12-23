@@ -28,6 +28,7 @@ $GLOBALS['ob_state'] = array(
 	'base_country'     => 'SG',
 	'prices_inc_tax'   => false,
 	'invoice_mode'     => false,
+	'posts'            => array(),
 );
 
 function ob_assert( $ok, $label ) {
@@ -103,6 +104,24 @@ function wp_die( $message = '', $title = '', $args = array() ) {
 }
 function wc_get_order( $id ) {
 	return $GLOBALS['ob_state']['orders'][ (int) $id ] ?? false;
+}
+function get_posts( $args = array() ) {
+	$type     = $args['post_type'] ?? '';
+	$statuses = isset( $args['post_status'] ) ? (array) $args['post_status'] : array( 'publish' );
+	$out      = array();
+	foreach ( $GLOBALS['ob_state']['posts'] as $post ) {
+		if ( '' !== $type && ( $post->post_type ?? '' ) !== $type ) {
+			continue;
+		}
+		if ( ! in_array( 'any', $statuses, true ) && ! in_array( $post->post_status ?? '', $statuses, true ) ) {
+			continue;
+		}
+		$out[] = $post;
+	}
+	return $out;
+}
+function get_edit_post_link( $id, $context = 'display' ) {
+	return 'https://store.test/wp-admin/post.php?post=' . (int) $id . '&action=edit';
 }
 function get_woocommerce_currency() { return 'SGD'; }
 function get_woocommerce_currency_symbol() { return 'S&#36;'; }
@@ -574,6 +593,82 @@ $redirect_line = implode( "\n", $out );
 ob_assert(
 	0 === $rc && 'REDIRECT:' . $expected_redirect === $redirect_line,
 	'Alkamy_Admin::handle() return_to=order_builder redirects to IOEFWP_Order_Builder_Admin::url(25, documents)'
+);
+
+// 11. List mode PDF Layouts tab routing, hydration, and capability gating.
+ob_assert(
+	'https://store.test/wp-admin/admin.php?page=alkamy-order-builder&tab=layouts' === IOEFWP_Order_Builder_Admin::url( 0, 'layouts' ),
+	'url(0, layouts) appends tab=layouts for list mode'
+);
+
+$GLOBALS['ob_state']['posts'] = array(
+	(object) array(
+		'ID'            => 31,
+		'post_type'     => 'alkamy_pdf_layout',
+		'post_status'   => 'publish',
+		'post_title'    => 'Corporate Invoice',
+		'post_modified' => '2026-12-23 12:00:00',
+	),
+	(object) array(
+		'ID'            => 32,
+		'post_type'     => 'alkamy_pdf_layout',
+		'post_status'   => 'draft',
+		'post_title'    => 'Draft Packing Slip',
+		'post_modified' => '2026-12-22 09:30:00',
+	),
+);
+$GLOBALS['ob_state']['options']['alkamy_layout_templates'] = array(
+	'invoice'   => 31,
+	'quotation' => 31,
+);
+
+$_GET                        = array();
+$GLOBALS['ob_state']['caps'] = array(
+	'edit_shop_orders'   => true,
+	'manage_woocommerce' => true,
+	'edit_post'          => true,
+);
+$list_orders_boot = IOEFWP_Order_Builder_Admin::boot_payload();
+ob_assert(
+	'list' === $list_orders_boot['mode']
+	&& 'orders' === ( $list_orders_boot['listTab'] ?? '' )
+	&& 2 === count( $list_orders_boot['listTabs'] ?? array() )
+	&& 'orders' === ( $list_orders_boot['listTabs'][0]['slug'] ?? '' )
+	&& 'layouts' === ( $list_orders_boot['listTabs'][1]['slug'] ?? '' )
+	&& array() === ( $list_orders_boot['pdfLayouts'] ?? null ),
+	'list mode with manage_woocommerce exposes Orders and PDF Layouts tabs and skips pdfLayouts on orders tab'
+);
+
+$_GET['tab']       = 'layouts';
+$list_layouts_boot = IOEFWP_Order_Builder_Admin::boot_payload();
+$first_layout      = $list_layouts_boot['pdfLayouts'][0] ?? array();
+ob_assert(
+	'layouts' === ( $list_layouts_boot['listTab'] ?? '' )
+	&& 'https://store.test/wp-admin/post-new.php?post_type=alkamy_pdf_layout' === ( $list_layouts_boot['newLayoutUrl'] ?? '' )
+	&& 'https://store.test/wp-admin/edit.php?post_type=alkamy_pdf_layout' === ( $list_layouts_boot['classicLayoutsUrl'] ?? '' )
+	&& 2 === count( $list_layouts_boot['pdfLayouts'] ?? array() )
+	&& 31 === ( $first_layout['id'] ?? 0 )
+	&& 'Corporate Invoice' === ( $first_layout['title'] ?? '' )
+	&& 'publish' === ( $first_layout['status'] ?? '' )
+	&& array( 'Invoice', 'Quotation' ) === ( $first_layout['assignedTo'] ?? array() )
+	&& false !== strpos( (string) ( $first_layout['sampleUrl'] ?? '' ), 'action=alkamy_layout_sample' )
+	&& false !== strpos( (string) ( $first_layout['sampleUrl'] ?? '' ), 'layout_id=31' )
+	&& false !== strpos( (string) ( $first_layout['sampleUrl'] ?? '' ), '_wpnonce=' )
+	&& false === strpos( (string) ( $first_layout['sampleUrl'] ?? '' ), '&amp;' ),
+	'list mode tab=layouts hydrates pdfLayouts with assignedTo labels and raw unescaped sampleUrl'
+);
+
+$GLOBALS['ob_state']['caps'] = array(
+	'edit_shop_orders'   => true,
+	'manage_woocommerce' => false,
+);
+$list_no_inv_boot = IOEFWP_Order_Builder_Admin::boot_payload();
+ob_assert(
+	'orders' === ( $list_no_inv_boot['listTab'] ?? '' )
+	&& array() === ( $list_no_inv_boot['listTabs'] ?? null )
+	&& array() === ( $list_no_inv_boot['pdfLayouts'] ?? null )
+	&& '' === ( $list_no_inv_boot['newLayoutUrl'] ?? null ),
+	'list mode tab=layouts without manage_woocommerce forces listTab=orders and omits listTabs and pdfLayouts'
 );
 
 echo "All order-builder-admin tests passed.\n";

@@ -64,16 +64,18 @@ final class IOEFWP_Order_Builder_Admin {
 	 * @return string
 	 */
 	public static function url( int $order_id = 0, string $tab = '' ): string {
-		$args = array( 'page' => self::PAGE_SLUG );
+		$args      = array( 'page' => self::PAGE_SLUG );
+		$clean_tab = function_exists( 'sanitize_key' )
+			? sanitize_key( $tab )
+			: (string) preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $tab ) );
 
 		if ( $order_id > 0 ) {
 			$args['order_id'] = $order_id;
-			$clean_tab        = function_exists( 'sanitize_key' )
-				? sanitize_key( $tab )
-				: (string) preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $tab ) );
 			if ( in_array( $clean_tab, array( 'order', 'documents' ), true ) ) {
 				$args['tab'] = $clean_tab;
 			}
+		} elseif ( 'layouts' === $clean_tab ) {
+			$args['tab'] = 'layouts';
 		}
 
 		return add_query_arg( $args, admin_url( 'admin.php' ) );
@@ -114,6 +116,24 @@ final class IOEFWP_Order_Builder_Admin {
 	}
 
 	/**
+	 * Resolves the active server-routed tab for the list view.
+	 *
+	 * Falls back to 'orders' when PDF Layouts is unavailable or unauthorised.
+	 *
+	 * @return string 'orders' or 'layouts'.
+	 */
+	public static function active_list_tab(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only tab navigation; no state is changed.
+		$raw_tab = isset( $_GET['tab'] ) && is_scalar( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : '';
+
+		if ( 'layouts' === $raw_tab && self::invoicing_available() ) {
+			return 'layouts';
+		}
+
+		return 'orders';
+	}
+
+	/**
 	 * Builds the window.alkamyOrderBuilderBoot payload for list and order modes.
 	 *
 	 * @return array
@@ -139,6 +159,25 @@ final class IOEFWP_Order_Builder_Admin {
 		$invoicing_active     = self::invoicing_active();
 		$can_manage_invoicing = self::invoicing_available();
 		$active_tab           = self::active_tab( $order_found ? $order_id : 0 );
+		$list_tab             = 'list' === $mode ? self::active_list_tab() : 'orders';
+
+		$list_tabs = array();
+		if ( 'list' === $mode && $can_manage_invoicing ) {
+			$list_tabs[] = array(
+				'slug'  => 'orders',
+				'label' => __( 'Orders', 'inline-order-editor-pro' ),
+				'href'  => self::url(),
+			);
+			$list_tabs[] = array(
+				'slug'  => 'layouts',
+				'label' => __( 'PDF Layouts', 'inline-order-editor-pro' ),
+				'href'  => self::url( 0, 'layouts' ),
+			);
+		}
+
+		$pdf_layouts = 'list' === $mode && 'layouts' === $list_tab && $can_manage_invoicing
+			? self::pdf_layouts_payload()
+			: array();
 
 		$tabs = array();
 		if ( $order_id > 0 && $order_found ) {
@@ -196,10 +235,15 @@ final class IOEFWP_Order_Builder_Admin {
 			'orderNumber'            => $order_id > 0 && $order_found && $order instanceof WC_Order ? (string) $order->get_order_number() : '',
 			'activeTab'              => $active_tab,
 			'tabs'                   => $tabs,
+			'listTab'                => $list_tab,
+			'listTabs'               => $list_tabs,
 			'canManageInvoicing'     => $can_manage_invoicing,
 			'invoicingActive'        => $invoicing_active,
 			'orderBuilderUrl'        => self::url(),
 			'invoicingSettingsUrl'   => $can_manage_invoicing && method_exists( 'Alkamy_Admin', 'url' ) ? Alkamy_Admin::url() : '',
+			'newLayoutUrl'           => $can_manage_invoicing ? admin_url( 'post-new.php?post_type=alkamy_pdf_layout' ) : '',
+			'classicLayoutsUrl'      => $can_manage_invoicing ? admin_url( 'edit.php?post_type=alkamy_pdf_layout' ) : '',
+			'pdfLayouts'             => $pdf_layouts,
 			'classicOrdersUrl'       => self::classic_orders_url(),
 			'classicOrderEditUrl'    => $order_id > 0 && $order_found && $order instanceof WC_Order ? (string) $order->get_edit_order_url() : '',
 			'restOrderNamespace'     => 'alkamy-order-editor/v1',
@@ -307,6 +351,93 @@ final class IOEFWP_Order_Builder_Admin {
 		}
 
 		echo '<p class="alkamy-order-builder-link"><a class="button" href="' . esc_url( self::url( $order_id, 'order' ) ) . '">' . esc_html__( 'Open in Order Builder', 'inline-order-editor-pro' ) . '</a></p>';
+	}
+
+	/**
+	 * Hydrates custom PDF layouts for the Order Builder -> PDF Layouts tab.
+	 *
+	 * @return array
+	 */
+	private static function pdf_layouts_payload(): array {
+		if ( ! function_exists( 'get_posts' ) || ! self::invoicing_available() ) {
+			return array();
+		}
+
+		$type_labels = array(
+			'invoice'        => __( 'Invoice', 'inline-order-editor-pro' ),
+			'quotation'      => __( 'Quotation', 'inline-order-editor-pro' ),
+			'packing_slip'   => __( 'Packing slip', 'inline-order-editor-pro' ),
+			'delivery_order' => __( 'Delivery order', 'inline-order-editor-pro' ),
+			'credit_note'    => __( 'Credit note', 'inline-order-editor-pro' ),
+		);
+
+		$layout_map = function_exists( 'get_option' ) ? get_option( 'alkamy_layout_templates', array() ) : array();
+		$layout_map = is_array( $layout_map ) ? $layout_map : array();
+
+		$assigned_by_id   = array();
+		$first_type_by_id = array();
+		foreach ( $type_labels as $type_key => $type_label ) {
+			$assigned_id = absint( $layout_map[ $type_key ] ?? 0 );
+			if ( $assigned_id <= 0 ) {
+				continue;
+			}
+			$assigned_by_id[ $assigned_id ][] = $type_label;
+			if ( ! isset( $first_type_by_id[ $assigned_id ] ) ) {
+				$first_type_by_id[ $assigned_id ] = $type_key;
+			}
+		}
+
+		$posts = get_posts(
+			array(
+				'post_type'   => 'alkamy_pdf_layout',
+				'post_status' => array( 'publish', 'draft', 'pending' ),
+				'numberposts' => 100,
+				'orderby'     => 'modified',
+				'order'       => 'DESC',
+			)
+		);
+
+		if ( ! is_array( $posts ) ) {
+			return array();
+		}
+
+		$sample_nonce = function_exists( 'wp_create_nonce' ) ? wp_create_nonce( 'alkamy_layout_sample' ) : '';
+		$items        = array();
+
+		foreach ( $posts as $post ) {
+			if ( ! is_object( $post ) || ! isset( $post->ID ) ) {
+				continue;
+			}
+			$post_id = (int) $post->ID;
+			if ( $post_id <= 0 || ! current_user_can( 'edit_post', $post_id ) ) {
+				continue;
+			}
+
+			$preview_type = $first_type_by_id[ $post_id ] ?? 'invoice';
+			$sample_url   = add_query_arg(
+				array(
+					'action'    => 'alkamy_layout_sample',
+					'type'      => $preview_type,
+					'layout_id' => $post_id,
+					'_wpnonce'  => $sample_nonce,
+				),
+				admin_url( 'admin-post.php' )
+			);
+
+			$items[] = array(
+				'id'         => $post_id,
+				'title'      => isset( $post->post_title ) && '' !== trim( (string) $post->post_title )
+					? (string) $post->post_title
+					: __( '(Untitled layout)', 'inline-order-editor-pro' ),
+				'status'     => isset( $post->post_status ) ? sanitize_key( (string) $post->post_status ) : 'draft',
+				'modified'   => isset( $post->post_modified ) ? (string) $post->post_modified : '',
+				'editUrl'    => function_exists( 'get_edit_post_link' ) ? (string) get_edit_post_link( $post_id, 'raw' ) : '',
+				'sampleUrl'  => $sample_url,
+				'assignedTo' => $assigned_by_id[ $post_id ] ?? array(),
+			);
+		}
+
+		return $items;
 	}
 
 	/**

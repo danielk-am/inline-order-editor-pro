@@ -201,7 +201,9 @@ final class Alkamy_Admin {
    'orderNumber'          => $order_found ? (string) $order->get_order_number() : '',
    'orderEditUrl'         => $order_found ? (string) $order->get_edit_order_url() : '',
    'settingsUrl'      => self::url(),
-   'layoutsListUrl'   => admin_url( 'edit.php?post_type=alkamy_pdf_layout' ),
+   'layoutsListUrl'   => class_exists( 'IOEFWP_Order_Builder_Admin', false ) && method_exists( 'IOEFWP_Order_Builder_Admin', 'url' )
+    ? IOEFWP_Order_Builder_Admin::url( 0, 'layouts' )
+    : admin_url( 'edit.php?post_type=alkamy_pdf_layout' ),
    'newLayoutUrl'     => admin_url( 'post-new.php?post_type=alkamy_pdf_layout' ),
    'ordersUrl'        => $orders_url,
    'status'           => array(
