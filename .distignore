@@ -3,8 +3,10 @@
 /.gitignore
 /.distignore
 /.claude
+/.superpowers
 /assets/src
 /bin
+/blocks
 /build/inline-order-editor-pro
 /build/marketplace
 /build/quality

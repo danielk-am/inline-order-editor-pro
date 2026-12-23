@@ -9,5 +9,5 @@
 		"skipLibCheck": true,
 		"noEmit": true
 	},
-	"include": [ "assets/src/**/*" ]
+	"include": [ "assets/src/**/*", "blocks/*/src/**/*" ]
 }

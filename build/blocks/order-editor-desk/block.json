@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "alkamy/order-builder",
+  "version": "1.6.0",
+  "title": "Order Builder",
+  "category": "woocommerce",
+  "icon": "cart",
+  "description": "Build pending WooCommerce orders on a customer's behalf and share ready-to-send WhatsApp summaries and payment links.",
+  "textdomain": "inline-order-editor-pro",
+  "supports": {
+    "html": false,
+    "align": [
+      "wide",
+      "full"
+    ],
+    "multiple": false
+  },
+  "attributes": {
+    "align": {
+      "type": "string",
+      "default": "wide"
+    },
+    "heading": {
+      "type": "string",
+      "default": "Order Builder"
+    },
+    "whatsappTemplate": {
+      "type": "string",
+      "default": "Hi {customer_name}, here is your order summary (#{order_number}):\n{items}\nTotal: {total}\nPay securely here: {pay_url}"
+    },
+    "defaultCountryCode": {
+      "type": "string",
+      "default": ""
+    },
+    "showDiscounts": {
+      "type": "boolean",
+      "default": true
+    },
+    "showTerms": {
+      "type": "boolean",
+      "default": true
+    },
+    "showDelivery": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "editorScript": "file:./index.js",
+  "editorStyle": "file:./index.css",
+  "style": "file:./style-index.css",
+  "viewScript": "file:./view.js",
+  "render": "file:./render.php"
+}
