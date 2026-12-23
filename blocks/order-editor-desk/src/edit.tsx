@@ -52,6 +52,7 @@ export default function Edit( {
 						onChange={ ( value ) =>
 							setAttributes( { heading: value } )
 						}
+						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 					/>
 					<TextControl
@@ -67,6 +68,7 @@ export default function Edit( {
 						onChange={ ( value ) =>
 							setAttributes( { defaultCountryCode: value } )
 						}
+						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 					/>
 					<ToggleControl

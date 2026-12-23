@@ -1,5 +1,11 @@
 *** Alkamy Order Editor Pro for WooCommerce Changelog ***
 
+2026-12-23 - version 1.6.0
+* New - Add the staff-only alkamy/order-editor-desk Gutenberg block with Block Editor InspectorControls and an interactive frontend Quick Order & Quote Desk.
+* New - Add alkamy-order-editor/v1 REST endpoints with edit_shop_orders capability checks, optimistic locking, and WhatsApp payment-link sharing.
+* New - Enforce server-side auth gating and Cache-Control: no-store headers on Sales Desk pages, and display Order terms above the Pay button on order-pay.
+* Fix - Add __next40pxDefaultSize to Sales Desk block InspectorControls text inputs and lock controls during saves while refreshing order state on error payloads.
+
 2026-12-23 - version 1.5.0
 * New - Upgrade WooCommerce > Invoicing to server-routed WPDS tabs (Documents & Layouts, Branding, Invoice Emails, Presets, and Payments where applicable) backed by alkamy-invoicing/v1 REST endpoints.
 * New - Move document-type layout assignment into the Documents & Layouts DataViews modal, add a Media Library logo picker with auto-refreshing preview on Branding, and retire legacy settings scripts on the React tabs.

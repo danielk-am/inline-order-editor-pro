@@ -1,0 +1,50 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "alkamy/order-editor-desk",
+  "version": "1.6.0",
+  "title": "Order Editor Sales Desk",
+  "category": "woocommerce",
+  "icon": "cart",
+  "description": "Staff-only frontend workspace to create pending orders and share WhatsApp summaries and payment links.",
+  "textdomain": "inline-order-editor-pro",
+  "supports": {
+    "html": false,
+    "align": [
+      "wide",
+      "full"
+    ],
+    "multiple": false
+  },
+  "attributes": {
+    "heading": {
+      "type": "string",
+      "default": "Quick Order & Quote Desk"
+    },
+    "whatsappTemplate": {
+      "type": "string",
+      "default": "Hi {customer_name}, here is your order summary (#{order_number}):\n{items}\nTotal: {total}\nPay securely here: {pay_url}"
+    },
+    "defaultCountryCode": {
+      "type": "string",
+      "default": ""
+    },
+    "showDiscounts": {
+      "type": "boolean",
+      "default": true
+    },
+    "showTerms": {
+      "type": "boolean",
+      "default": true
+    },
+    "showDelivery": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "editorScript": "file:./index.js",
+  "editorStyle": "file:./index.css",
+  "style": "file:./style-index.css",
+  "viewScript": "file:./view.js",
+  "render": "file:./render.php"
+}

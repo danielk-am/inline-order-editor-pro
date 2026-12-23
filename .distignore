@@ -3,6 +3,7 @@
 /.gitignore
 /.distignore
 /.claude
+/.superpowers
 /assets/src
 /bin
 /blocks
