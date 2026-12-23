@@ -26,6 +26,7 @@ test_boundary(false===strpos($html,'<script>')&&false===strpos($html,'<img src=x
 test_boundary(false!==strpos($html,'&lt;script&gt;'),'Literal document text remains visible');
 // Notice errors must remain plain data until their display boundary.
 function current_user_can($cap){return true;}
+function wp_unslash($v){return $v;}
 function absint($s){return abs((int)$s);}
 function wc_get_order($id){return false;}
 function wp_enqueue_style(...$args){}

@@ -147,8 +147,7 @@ final class Alkamy_Admin {
  private static function wpds_boot_payload() {
   // Read-only screen navigation context; no state is modified.
   // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A nonce is not required for read-only header state.
-  $raw_order_id      = isset( $_GET['order_id'] ) && is_scalar( $_GET['order_id'] ) ? ( function_exists( 'wp_unslash' ) ? wp_unslash( $_GET['order_id'] ) : $_GET['order_id'] ) : 0;
-  $order_id          = absint( $raw_order_id );
+  $order_id          = isset( $_GET['order_id'] ) && is_scalar( $_GET['order_id'] ) ? absint( wp_unslash( $_GET['order_id'] ) ) : 0;
   $order             = $order_id && function_exists( 'wc_get_order' ) && current_user_can( 'edit_shop_order', $order_id ) ? wc_get_order( $order_id ) : false;
   $order_found       = $order_id > 0 && is_object( $order ) && method_exists( $order, 'get_order_number' );
   $order_builder_url = $order_found
@@ -301,8 +300,7 @@ final class Alkamy_Admin {
   if ( ! current_user_can( 'manage_woocommerce' ) ) { wp_die( esc_html__( 'Access denied.', 'inline-order-editor-pro' ) ); }
   // Read-only navigation: capability and order permissions are checked below; no data is changed.
   // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A nonce is not required to view an authorised order.
-  $raw_id          = isset( $_GET['order_id'] ) && is_scalar( $_GET['order_id'] ) ? ( function_exists( 'wp_unslash' ) ? wp_unslash( $_GET['order_id'] ) : $_GET['order_id'] ) : 0;
-  $id              = absint( $raw_id );
+  $id              = isset( $_GET['order_id'] ) && is_scalar( $_GET['order_id'] ) ? absint( wp_unslash( $_GET['order_id'] ) ) : 0;
   $order           = $id ? wc_get_order( $id ) : false;
   $active_tab      = 0 === $id ? self::active_tab() : '';
   $workspace_class = 'wrap alkamy alkamy-inv-workspace';

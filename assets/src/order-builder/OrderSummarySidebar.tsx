@@ -263,7 +263,7 @@ export function OrderSummarySidebar( {
 					<Button
 						size="compact"
 						variant={ readiness.ready && order.payUrl ? 'primary' : 'secondary' }
-						icon={ <Dashicon name="clipboard" /> }
+						icon={ <Dashicon name="admin-links" /> }
 						disabled={ ! readiness.ready || ! order.payUrl }
 						onClick={ () => {
 							void handleCopy( 'pay', order.payUrl );
@@ -278,7 +278,7 @@ export function OrderSummarySidebar( {
 						<Button
 							size="compact"
 							variant="secondary"
-							icon={ <Dashicon name="external" /> }
+							icon={ <Dashicon name="whatsapp" /> }
 							href={ whatsappUrl }
 							target="_blank"
 							rel="noopener noreferrer"
@@ -289,7 +289,7 @@ export function OrderSummarySidebar( {
 						<Button
 							size="compact"
 							variant="secondary"
-							icon={ <Dashicon name="external" /> }
+							icon={ <Dashicon name="whatsapp" /> }
 							disabled
 						>
 							{ __( 'Share via WhatsApp', 'inline-order-editor-pro' ) }

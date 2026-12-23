@@ -4,6 +4,8 @@ export type AlkamyDashiconName =
 	| 'external'
 	| 'download'
 	| 'clipboard'
+	| 'admin-links'
+	| 'whatsapp'
 	| 'email-alt'
 	| 'arrow-up-alt2'
 	| 'arrow-down-alt2'
