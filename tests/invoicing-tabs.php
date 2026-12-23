@@ -284,12 +284,30 @@ tabs_assert(
 $row = Alkamy_Admin::document_type_row( 'invoice' );
 tabs_assert(
 	'invoice' === $row['id']
+	&& 12 === ( $row['layoutId'] ?? null )
 	&& 'Custom Invoice' === $row['layoutName']
 	&& 'custom' === $row['layoutSource']
 	&& false !== strpos( $row['sampleUrl'], 'action=alkamy_layout_sample' )
 	&& false !== strpos( $row['sampleUrl'], '_wpnonce=' )
 	&& false === strpos( $row['sampleUrl'], '&amp;' ),
-	'document_type_row() returns custom layout details and raw unescaped sampleUrl nonce URL'
+	'document_type_row() returns custom layoutId, details, and raw unescaped sampleUrl nonce URL'
+);
+
+$house_row = Alkamy_Admin::document_type_row( 'quotation' );
+tabs_assert(
+	0 === ( $house_row['layoutId'] ?? null )
+	&& 'house' === ( $house_row['layoutSource'] ?? '' ),
+	'document_type_row() returns integer layoutId 0 for house layout'
+);
+
+$layout_editor_source = (string) file_get_contents( dirname( __DIR__ ) . '/modules/invoicing/includes/class-alkamy-layout-editor.php' );
+$localize_match       = array();
+$found_localize       = 1 === preg_match( '/wp_localize_script\s*\([^;]*alkamyLayoutEditor[^;]*;/s', $layout_editor_source, $localize_match );
+tabs_assert(
+	$found_localize
+	&& false === strpos( $localize_match[0], 'wp_nonce_url(' )
+	&& false !== strpos( $localize_match[0], 'wp_create_nonce' ),
+	'class-alkamy-layout-editor.php does not use wp_nonce_url() for alkamyLayoutEditor.previewUrl'
 );
 
 $_GET['tab']   = 'branding';

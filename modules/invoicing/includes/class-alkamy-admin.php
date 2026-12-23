@@ -90,6 +90,7 @@ final class Alkamy_Admin {
   return array(
    'id'             => $type,
    'label'          => $labels[ $type ] ?? ucwords( str_replace( '_', ' ', $type ) ),
+   'layoutId'       => $is_custom ? $assigned_id : 0,
    'layoutName'     => $layout_name,
    'layoutSource'   => $is_custom ? 'custom' : 'house',
    'layoutEditUrl'  => $edit_url,
@@ -445,7 +446,16 @@ final class Alkamy_Admin {
    set_transient( 'alkamy_notice_' . get_current_user_id(), __( 'Saved. Document and payment status are shown below.', 'inline-order-editor-pro' ), 60 );
   } catch ( Throwable $error ) { set_transient( 'alkamy_notice_' . get_current_user_id(), $error->getMessage(), 60 ); }
   finally { if ( $locked ) { delete_option( $lock ); } }
-  wp_safe_redirect( $order && ! empty( $_POST['return_to_order'] ) ? $order->get_edit_order_url() : self::url( $id ) );exit;
+  $return_to = isset( $_POST['return_to'] ) && is_scalar( $_POST['return_to'] ) ? sanitize_key( wp_unslash( (string) $_POST['return_to'] ) ) : '';
+  if ( $order && 'order_builder' === $return_to && class_exists( 'IOEFWP_Order_Builder_Admin', false ) && method_exists( 'IOEFWP_Order_Builder_Admin', 'url' ) ) {
+   $redirect = IOEFWP_Order_Builder_Admin::url( $id, 'documents' );
+  } elseif ( $order && ! empty( $_POST['return_to_order'] ) ) {
+   $redirect = $order->get_edit_order_url();
+  } else {
+   $redirect = self::url( $id );
+  }
+  wp_safe_redirect( $redirect );
+  exit;
  }
  public static function email_body( $record, $layout = false ) {
   require_once __DIR__ . '/class-alkamy-markdown.php';

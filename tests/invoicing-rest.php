@@ -8,13 +8,16 @@ define( 'IOEFWP_PLUGIN_FILE', dirname( __DIR__ ) . '/inline-order-editor-pro.php
 define( 'IOEFWP_VERSION', '1.5.0' );
 
 $GLOBALS['actions']         = array();
+$GLOBALS['filters']         = array();
 $GLOBALS['rest_routes']     = array();
 $GLOBALS['options']         = array();
 $GLOBALS['option_autoload'] = array();
 $GLOBALS['posts']           = array();
+$GLOBALS['orders']          = array();
 $GLOBALS['attachments']     = array();
 $GLOBALS['can_manage']      = true;
 $GLOBALS['can_edit_post']   = true;
+$GLOBALS['can_edit_order']  = true;
 $GLOBALS['base_country']    = 'SG';
 
 $root = sys_get_temp_dir() . '/alkamy-rest-' . bin2hex( random_bytes( 6 ) );
@@ -38,33 +41,108 @@ class WP_Error {
 	public function get_error_data() { return $this->data; }
 }
 
+function is_wp_error( $thing ) {
+	return $thing instanceof WP_Error;
+}
+
 class WP_REST_Response {
 	private $data;
 	private $status;
+	private $headers = array();
 	public function __construct( $data = null, $status = 200 ) {
 		$this->data   = $data;
 		$this->status = (int) $status;
 	}
 	public function get_data() { return $this->data; }
 	public function get_status() { return $this->status; }
+	public function header( $key, $value, $replace = true ) {
+		$this->headers[ $key ] = $value;
+	}
+	public function get_headers() { return $this->headers; }
 }
 
 class WP_REST_Request {
 	private $json_params;
 	private $params;
-	public function __construct( $json_params = array(), $params = array() ) {
+	private $route;
+	private $url_params;
+	public function __construct( $json_params = array(), $params = array(), $route = '', $url_params = array() ) {
 		$this->json_params = $json_params;
 		$this->params      = $params;
+		$this->route       = $route;
+		$this->url_params  = $url_params;
 	}
+	public function get_route() { return $this->route; }
+	public function get_url_params() { return $this->url_params; }
 	public function get_json_params() { return $this->json_params; }
 	public function get_params() { return $this->params; }
 	public function get_param( $key ) {
+		if ( is_array( $this->url_params ) && array_key_exists( $key, $this->url_params ) ) {
+			return $this->url_params[ $key ];
+		}
 		if ( is_array( $this->json_params ) && array_key_exists( $key, $this->json_params ) ) {
 			return $this->json_params[ $key ];
 		}
 		return $this->params[ $key ] ?? null;
 	}
 }
+
+class Rest_Stub_Refund {
+	private $id;
+	private $amount;
+	public function __construct( $id, $amount ) {
+		$this->id     = (int) $id;
+		$this->amount = $amount;
+	}
+	public function get_id() { return $this->id; }
+	public function get_amount() { return $this->amount; }
+}
+
+class Rest_Stub_Order {
+	private $id;
+	private $number;
+	private $status;
+	private $currency;
+	private $refunds;
+	public $meta = array();
+	public $saved = 0;
+	public function __construct( $id, $number = '', $status = 'pending', $currency = 'SGD', $refunds = array() ) {
+		$this->id       = (int) $id;
+		$this->number   = '' !== $number ? $number : (string) $id;
+		$this->status   = $status;
+		$this->currency = $currency;
+		$this->refunds  = $refunds;
+	}
+	public function get_id() { return $this->id; }
+	public function get_order_number() { return $this->number; }
+	public function get_status() { return $this->status; }
+	public function get_currency() { return $this->currency; }
+	public function get_meta( $key ) { return $this->meta[ $key ] ?? ''; }
+	public function meta_exists( $key ) { return array_key_exists( $key, $this->meta ); }
+	public function update_meta_data( $key, $value ) { $this->meta[ $key ] = $value; }
+	public function delete_meta_data( $key ) { unset( $this->meta[ $key ] ); }
+	public function read_meta_data( $force_read = false ) {}
+	public function save_meta_data() { $this->saved++; }
+	public function save() { $this->saved++; }
+	public function get_refunds() { return $this->refunds; }
+}
+
+class Rest_Stub_Wpdb {
+	public $options = 'wp_options';
+	public function suppress_errors( $suppress = true ) { return false; }
+	public function insert( $table, $data, $format = null ) {
+		$name = $data['option_name'] ?? '';
+		if ( '' === $name || array_key_exists( $name, $GLOBALS['options'] ) ) {
+			return false;
+		}
+		$GLOBALS['options'][ $name ]         = $data['option_value'] ?? '';
+		$GLOBALS['option_autoload'][ $name ] = $data['autoload'] ?? null;
+		return 1;
+	}
+}
+$GLOBALS['wpdb'] = new Rest_Stub_Wpdb();
+
+eval( 'namespace Automattic\\WooCommerce\\Utilities; class OrderUtil { public static function custom_orders_table_usage_is_enabled() { return true; } }' );
 
 function __( $s, $domain = '' ) { return $s; }
 function esc_html__( $s, $domain = '' ) { return htmlspecialchars( (string) $s, ENT_QUOTES, 'UTF-8' ); }
@@ -78,7 +156,7 @@ function sanitize_textarea_field( $s ) { return is_scalar( $s ) ? trim( strip_ta
 function wp_strip_all_tags( $s ) { return strip_tags( (string) $s ); }
 function wp_unslash( $v ) { return $v; }
 function add_action( $hook, $cb, $priority = 10, $args = 1 ) { $GLOBALS['actions'][ $hook ][] = $cb; }
-function add_filter( $hook, $cb, $priority = 10, $args = 1 ) {}
+function add_filter( $hook, $cb, $priority = 10, $args = 1 ) { $GLOBALS['filters'][ $hook ][] = $cb; }
 function register_rest_route( $namespace, $route, $args = array() ) {
 	$GLOBALS['rest_routes'][ $namespace . $route ] = $args;
 }
@@ -95,6 +173,12 @@ function current_user_can( $cap, ...$args ) {
 	if ( 'edit_post' === $cap ) {
 		return ! empty( $GLOBALS['can_edit_post'] );
 	}
+	if ( 'edit_shop_order' === $cap ) {
+		if ( is_callable( $GLOBALS['can_edit_order'] ) ) {
+			return (bool) call_user_func( $GLOBALS['can_edit_order'], $args[0] ?? 0 );
+		}
+		return ! empty( $GLOBALS['can_edit_order'] );
+	}
 	return true;
 }
 function get_option( $key, $default = array() ) {
@@ -105,6 +189,51 @@ function update_option( $key, $value, $autoload = null ) {
 	$GLOBALS['options'][ $key ]         = $value;
 	$GLOBALS['option_autoload'][ $key ] = $autoload;
 	return true;
+}
+function delete_option( $key ) {
+	unset( $GLOBALS['options'][ $key ], $GLOBALS['option_autoload'][ $key ] );
+	return true;
+}
+function maybe_serialize( $value ) { return $value; }
+function wp_cache_delete( $key, $group = '' ) { return true; }
+function wp_date( $format ) {
+	if ( 'Ym' === $format ) { return '202612'; }
+	if ( 'Y' === $format ) { return '2026'; }
+	if ( 'm' === $format ) { return '12'; }
+	return gmdate( $format );
+}
+function wc_get_order( $id ) { return $GLOBALS['orders'][ (int) $id ] ?? false; }
+function wc_get_order_statuses() {
+	return array(
+		'wc-pending'    => 'Pending payment',
+		'wc-processing' => 'Processing',
+		'wc-completed'  => 'Completed',
+	);
+}
+function wc_get_order_status_name( $status ) {
+	$map = array(
+		'pending'    => 'Pending payment',
+		'processing' => 'Processing',
+		'completed'  => 'Completed',
+	);
+	return $map[ ltrim( (string) $status, 'wc-' ) ] ?? (string) $status;
+}
+function wc_get_orders( $args = array() ) {
+	$matches = array();
+	$query   = $args['meta_query'][0] ?? null;
+	foreach ( $GLOBALS['orders'] as $order ) {
+		if ( is_array( $query ) && $order->get_meta( $query['key'] ) === $query['value'] ) {
+			$matches[] = $order->get_id();
+		}
+	}
+	return $matches;
+}
+function wc_price( $amount, $args = array() ) {
+	$currency = $args['currency'] ?? 'SGD';
+	return ( 'SGD' === $currency ? '$' : $currency . ' ' ) . number_format( (float) $amount, 2, '.', ',' );
+}
+function get_posts( $args = array() ) {
+	return array_values( $GLOBALS['posts'] );
 }
 function get_theme_mod( $key, $default = false ) { return $default; }
 function get_bloginfo( $show = '' ) { return 'Test Store'; }
@@ -129,7 +258,16 @@ function parse_blocks( $content ) {
 	return is_array( $decoded ) ? $decoded : array();
 }
 
+class Alkamy_Local_Pdf {
+	public static function available() { return true; }
+}
+class Alkamy_Service {
+	public static function configured() { return false; }
+}
+
 require dirname( __DIR__ ) . '/modules/invoicing/includes/class-alkamy-documents.php';
+require dirname( __DIR__ ) . '/modules/invoicing/includes/class-alkamy-document-numbers.php';
+require dirname( __DIR__ ) . '/modules/invoicing/includes/class-alkamy-order-enhancements.php';
 require dirname( __DIR__ ) . '/modules/invoicing/includes/class-alkamy-layout.php';
 require dirname( __DIR__ ) . '/modules/invoicing/includes/class-alkamy-invoice-settings.php';
 require dirname( __DIR__ ) . '/modules/invoicing/includes/class-alkamy-invoice-delivery.php';
@@ -155,18 +293,26 @@ function error_status( $result ) {
 	return is_array( $data ) ? (int) ( $data['status'] ?? 0 ) : 0;
 }
 
-function dispatch_route( $route_key, $method, $json = array(), $params = array() ) {
+function dispatch_route( $route_key, $method, $json = array(), $params = array(), $route = '', $url_params = array() ) {
 	$entry = $GLOBALS['rest_routes'][ $route_key ] ?? null;
 	if ( ! $entry ) {
 		return new WP_Error( 'missing_route', 'Route not registered: ' . $route_key, array( 'status' => 404 ) );
 	}
-	$endpoints = isset( $entry['methods'] ) ? array( $entry ) : $entry;
+	$resolved_route = '' !== $route ? $route : '/' . $route_key;
+	$request        = new WP_REST_Request( $json, $params, $resolved_route, $url_params );
+	$endpoints      = isset( $entry['methods'] ) ? array( $entry ) : $entry;
 	foreach ( $endpoints as $endpoint ) {
 		if ( $method === $endpoint['methods'] ) {
-			if ( ! call_user_func( $endpoint['permission_callback'] ) ) {
+			if ( ! call_user_func( $endpoint['permission_callback'], $request ) ) {
 				return new WP_Error( 'rest_forbidden', 'Forbidden', array( 'status' => 403 ) );
 			}
-			return call_user_func( $endpoint['callback'], new WP_REST_Request( $json, $params ) );
+			$response = call_user_func( $endpoint['callback'], $request );
+			if ( $response instanceof WP_REST_Response ) {
+				foreach ( $GLOBALS['filters']['rest_post_dispatch'] ?? array() as $filter_cb ) {
+					$response = call_user_func( $filter_cb, $response, null, $request );
+				}
+			}
+			return $response;
 		}
 	}
 	return new WP_Error( 'method_not_allowed', 'Method not allowed', array( 'status' => 405 ) );
@@ -184,7 +330,7 @@ try {
 	foreach ( $GLOBALS['actions']['rest_api_init'] ?? array() as $cb ) {
 		call_user_func( $cb );
 	}
-	foreach ( array( '/layouts/assign', '/branding', '/delivery', '/presets' ) as $suffix ) {
+	foreach ( array( '/layouts/assign', '/branding', '/delivery', '/presets', '/orders/(?P<id>\d+)/documents' ) as $suffix ) {
 		$key = 'alkamy-invoicing/v1' . $suffix;
 		rest_assert( isset( $GLOBALS['rest_routes'][ $key ] ), 'Registered route ' . $key );
 	}
@@ -538,6 +684,283 @@ try {
 		&& array() === ( $data['presets'] ?? null ),
 		'POST /presets allows clearing all presets with empty array'
 	);
+
+	// 6. Cache-Control: no-store via rest_post_dispatch on alkamy-invoicing/v1 only.
+	rest_assert(
+		'no-store' === ( $res instanceof WP_REST_Response ? ( $res->get_headers()['Cache-Control'] ?? '' ) : '' ),
+		'alkamy-invoicing/v1 responses receive Cache-Control: no-store'
+	);
+	$other_response = new WP_REST_Response( array( 'ok' => true ), 200 );
+	$other_request  = new WP_REST_Request( array(), array(), '/wp/v2/posts' );
+	foreach ( $GLOBALS['filters']['rest_post_dispatch'] ?? array() as $filter_cb ) {
+		$other_response = call_user_func( $filter_cb, $other_response, null, $other_request );
+	}
+	rest_assert(
+		'' === ( $other_response->get_headers()['Cache-Control'] ?? '' ),
+		'rest_post_dispatch does not set Cache-Control: no-store on unrelated routes'
+	);
+
+	// 7. GET & POST /alkamy-invoicing/v1/orders/(?P<id>\d+)/documents.
+	$doc_route_key = 'alkamy-invoicing/v1/orders/(?P<id>\d+)/documents';
+	$GLOBALS['base_country'] = 'SG';
+	$GLOBALS['options']['alkamy_document_brand'] = array( 'paper' => 'letter', 'density' => 'standard', 'footer_type' => 'signature' );
+	$GLOBALS['options']['alkamy_presets']        = array(
+		array( 'kind' => 'text', 'position' => 'footer', 'heading' => 'Payment instructions', 'body' => 'PayNow UEN 12345A', 'documents' => array( 'invoice' ) ),
+	);
+
+	$order_25 = new Rest_Stub_Order( 25, '25', 'pending', 'SGD', array( new Rest_Stub_Refund( 31, '50.00' ) ) );
+	$order_25->meta = array(
+		'_alkamy_number_invoice'         => '202612-000001',
+		'_alkamy_number_quotation'       => '',
+		'_alkamy_number_delivery_order'  => '',
+		'_alkamy_number_packing_slip'    => '',
+		'_alkamy_buyer_uen'              => '202012345A',
+		'_alkamy_buyer_peppol'           => '0195:SGUEN202012345A',
+		'_alkamy_custom_fields'          => array(
+			array( 'label' => 'PO Number', 'value' => 'PO-9912', 'send_to_payment_provider' => false ),
+		),
+		'_ioefw_order_terms'             => 'Valid for 14 days.',
+		'_alkamy_invoice_delivery_error' => '2026-12-23T08:00:00+00:00',
+		'_alkamy_documents'              => array(
+			'doc_123' => array(
+				'id'           => 'doc_123',
+				'number'       => 'INV-123',
+				'status'       => 'open',
+				'created'      => '2026-12-23T08:00:00Z',
+				'stripeId'     => 'in_abc',
+				'paymentUrl'   => 'https://pay.test/in_abc',
+				'refundStatus' => '',
+				'snapshot'     => array( 'type' => 'invoice' ),
+			),
+		),
+	);
+	$order_26 = new Rest_Stub_Order( 26, '26', 'pending', 'SGD' );
+	$order_26->meta = array( '_alkamy_number_invoice' => 'INV-DUP-26' );
+	$GLOBALS['orders'] = array( 25 => $order_25, 26 => $order_26 );
+
+	// 403 without manage_woocommerce.
+	$GLOBALS['can_manage']     = false;
+	$GLOBALS['can_edit_order'] = true;
+	rest_assert(
+		403 === error_status( dispatch_route( $doc_route_key, 'GET', array(), array(), '/alkamy-invoicing/v1/orders/25/documents', array( 'id' => 25 ) ) ),
+		'GET /orders/{id}/documents returns 403 without manage_woocommerce'
+	);
+	rest_assert(
+		403 === error_status( dispatch_route( $doc_route_key, 'POST', array(), array(), '/alkamy-invoicing/v1/orders/25/documents', array( 'id' => 25 ) ) ),
+		'POST /orders/{id}/documents returns 403 without manage_woocommerce'
+	);
+
+	// 403 without edit_shop_order.
+	$GLOBALS['can_manage']     = true;
+	$GLOBALS['can_edit_order'] = false;
+	rest_assert(
+		403 === error_status( dispatch_route( $doc_route_key, 'GET', array(), array(), '/alkamy-invoicing/v1/orders/25/documents', array( 'id' => 25 ) ) ),
+		'GET /orders/{id}/documents returns 403 without edit_shop_order'
+	);
+	rest_assert(
+		403 === error_status( dispatch_route( $doc_route_key, 'POST', array(), array(), '/alkamy-invoicing/v1/orders/25/documents', array( 'id' => 25 ) ) ),
+		'POST /orders/{id}/documents returns 403 without edit_shop_order'
+	);
+
+	// 404 for nonexistent order ID.
+	$GLOBALS['can_edit_order'] = true;
+	rest_assert(
+		404 === error_status( dispatch_route( $doc_route_key, 'GET', array(), array(), '/alkamy-invoicing/v1/orders/999/documents', array( 'id' => 999 ) ) ),
+		'GET /orders/{id}/documents returns 404 for nonexistent order'
+	);
+	rest_assert(
+		404 === error_status( dispatch_route( $doc_route_key, 'POST', array(), array(), '/alkamy-invoicing/v1/orders/999/documents', array( 'id' => 999 ) ) ),
+		'POST /orders/{id}/documents returns 404 for nonexistent order'
+	);
+
+	// GET returns full OrderDocumentsPayload.
+	$res  = dispatch_route( $doc_route_key, 'GET', array(), array(), '/alkamy-invoicing/v1/orders/25/documents', array( 'id' => 25 ) );
+	$data = $res instanceof WP_REST_Response ? $res->get_data() : array();
+	$expected_keys = array(
+		'orderId',
+		'orderNumber',
+		'orderStatus',
+		'orderStatusLabel',
+		'isSingaporeStore',
+		'numbers',
+		'invoiceNumberLocked',
+		'invoiceNumberLockReason',
+		'archivedInvoice',
+		'deliveryError',
+		'buyerIdentifiers',
+		'customFields',
+		'sections',
+		'presets',
+		'availableLayouts',
+		'defaultPaper',
+		'localPdfAvailable',
+		'serviceConfigured',
+		'refunds',
+		'issuedRecords',
+		'adminPostUrl',
+		'actionNonce',
+		'presetsUrl',
+		'settingsUrl',
+	);
+	$missing_keys = array_diff( $expected_keys, array_keys( is_array( $data ) ? $data : array() ) );
+	rest_assert(
+		$res instanceof WP_REST_Response
+		&& 200 === $res->get_status()
+		&& 'no-store' === ( $res->get_headers()['Cache-Control'] ?? '' )
+		&& empty( $missing_keys )
+		&& 25 === ( $data['orderId'] ?? 0 )
+		&& '25' === ( $data['orderNumber'] ?? '' )
+		&& 'pending' === ( $data['orderStatus'] ?? '' )
+		&& 'Pending payment' === ( $data['orderStatusLabel'] ?? '' )
+		&& true === ( $data['isSingaporeStore'] ?? null )
+		&& '202612-000001' === ( $data['numbers']['invoice'] ?? '' )
+		&& false === ( $data['invoiceNumberLocked'] ?? null )
+		&& '' === ( $data['invoiceNumberLockReason'] ?? 'x' )
+		&& array( 'issued' => false, 'number' => '' ) === ( $data['archivedInvoice'] ?? null )
+		&& '' !== ( $data['deliveryError'] ?? '' )
+		&& '202012345A' === ( $data['buyerIdentifiers']['uen'] ?? '' )
+		&& '0195:SGUEN202012345A' === ( $data['buyerIdentifiers']['peppol'] ?? '' )
+		&& 'PO Number' === ( $data['customFields'][0]['label'] ?? '' )
+		&& 'order_terms' === ( $data['sections'][0]['kind'] ?? '' )
+		&& 'Payment instructions' === ( $data['presets'][0]['heading'] ?? '' )
+		&& 0 === ( $data['availableLayouts'][0]['id'] ?? -1 )
+		&& 'letter' === ( $data['defaultPaper'] ?? '' )
+		&& true === ( $data['localPdfAvailable'] ?? null )
+		&& false === ( $data['serviceConfigured'] ?? null )
+		&& 31 === ( $data['refunds'][0]['id'] ?? 0 )
+		&& 'doc_123' === ( $data['issuedRecords'][0]['id'] ?? '' )
+		&& true === ( $data['issuedRecords'][0]['canSync'] ?? null )
+		&& true === ( $data['issuedRecords'][0]['canCredit'] ?? null )
+		&& 'nonce-alkamy_action' === ( $data['actionNonce'] ?? '' )
+		&& false === strpos( $data['actionNonce'] ?? '', '&amp;' )
+		&& false !== strpos( $data['adminPostUrl'] ?? '', 'admin-post.php' )
+		&& false !== strpos( $data['presetsUrl'] ?? '', 'tab=presets' )
+		&& false !== strpos( $data['settingsUrl'] ?? '', 'page=alkamy-invoicing' ),
+		'GET /orders/25/documents returns full OrderDocumentsPayload with no-store header' . ( $missing_keys ? ' (missing: ' . implode( ',', $missing_keys ) . ')' : '' )
+	);
+
+	// POST saves numbers, buyerIdentifiers, customFields, sections (syncing _ioefw_order_terms), and auto-assigns missing numbers.
+	$res = dispatch_route(
+		$doc_route_key,
+		'POST',
+		array(
+			'numbers'          => array( 'invoice' => '202612-000001' ),
+			'buyerIdentifiers' => array( 'uen' => '<b>202655555K</b>', 'peppol' => '0195:SGUEN202655555K' ),
+			'customFields'     => array(
+				array( 'label' => 'Project', 'value' => 'Alpha', 'send_to_payment_provider' => true ),
+			),
+			'sections'         => array(
+				array( 'kind' => 'order_terms', 'position' => 'footer', 'heading' => 'Terms', 'body' => 'Net 30 days.', 'documents' => array( 'invoice', 'quotation' ) ),
+				array( 'kind' => 'text', 'position' => 'footer', 'heading' => 'Bank', 'body' => 'PayNow UEN 202655555K', 'documents' => array( 'invoice' ) ),
+			),
+		),
+		array(),
+		'/alkamy-invoicing/v1/orders/25/documents',
+		array( 'id' => 25 )
+	);
+	$data = $res instanceof WP_REST_Response ? $res->get_data() : array();
+	rest_assert(
+		$res instanceof WP_REST_Response
+		&& 200 === $res->get_status()
+		&& '202655555K' === $order_25->get_meta( '_alkamy_buyer_uen' )
+		&& '0195:SGUEN202655555K' === $order_25->get_meta( '_alkamy_buyer_peppol' )
+		&& 'Project' === ( $order_25->get_meta( '_alkamy_custom_fields' )[0]['label'] ?? '' )
+		&& true === ( $order_25->get_meta( '_alkamy_custom_fields' )[0]['send_to_payment_provider'] ?? false )
+		&& 'Net 30 days.' === $order_25->get_meta( '_ioefw_order_terms' )
+		&& 'Bank' === ( $order_25->get_meta( '_alkamy_sections' )[1]['heading'] ?? '' )
+		&& '' !== ( $data['numbers']['quotation'] ?? '' )
+		&& '' !== ( $data['numbers']['delivery_order'] ?? '' )
+		&& '' !== ( $data['numbers']['packing_slip'] ?? '' )
+		&& 'Net 30 days.' === ( $data['sections'][0]['body'] ?? '' ),
+		'POST /orders/25/documents saves payload, syncs _ioefw_order_terms, auto-assigns missing numbers, and returns fresh payload'
+	);
+
+	// POST with duplicate invoice number returns 400 and does NOT mutate order meta.
+	$saved_sections = $order_25->get_meta( '_alkamy_sections' );
+	$saved_fields   = $order_25->get_meta( '_alkamy_custom_fields' );
+	$saved_uen      = $order_25->get_meta( '_alkamy_buyer_uen' );
+	$saved_terms    = $order_25->get_meta( '_ioefw_order_terms' );
+	$res = dispatch_route(
+		$doc_route_key,
+		'POST',
+		array(
+			'numbers'          => array( 'invoice' => 'INV-DUP-26' ),
+			'buyerIdentifiers' => array( 'uen' => 'SHOULD-NOT-SAVE' ),
+			'customFields'     => array( array( 'label' => 'Bad', 'value' => 'Bad' ) ),
+			'sections'         => array( array( 'kind' => 'order_terms', 'heading' => 'Bad', 'body' => 'Bad', 'documents' => array( 'invoice' ) ) ),
+		),
+		array(),
+		'/alkamy-invoicing/v1/orders/25/documents',
+		array( 'id' => 25 )
+	);
+	rest_assert(
+		400 === error_status( $res )
+		&& 'alkamy_invalid_document_number' === ( $res instanceof WP_Error ? $res->get_error_code() : '' )
+		&& $saved_sections === $order_25->get_meta( '_alkamy_sections' )
+		&& $saved_fields === $order_25->get_meta( '_alkamy_custom_fields' )
+		&& $saved_uen === $order_25->get_meta( '_alkamy_buyer_uen' )
+		&& $saved_terms === $order_25->get_meta( '_ioefw_order_terms' ),
+		'POST /orders/25/documents rejects duplicate invoice number with 400 without mutating sections, custom fields, or buyer UEN'
+	);
+
+	// POST with reserved/locked invoice number returns 400 without mutating meta, and GET reports invoiceNumberLocked=true.
+	$GLOBALS['options']['alkamy_invoice_reservation_25'] = '202612-000001';
+	$get_locked = dispatch_route( $doc_route_key, 'GET', array(), array(), '/alkamy-invoicing/v1/orders/25/documents', array( 'id' => 25 ) );
+	$locked_data = $get_locked instanceof WP_REST_Response ? $get_locked->get_data() : array();
+	rest_assert(
+		true === ( $locked_data['invoiceNumberLocked'] ?? null )
+		&& '' !== ( $locked_data['invoiceNumberLockReason'] ?? '' ),
+		'GET /orders/25/documents reports invoiceNumberLocked=true when reservation exists'
+	);
+	$res = dispatch_route(
+		$doc_route_key,
+		'POST',
+		array(
+			'numbers'          => array( 'invoice' => '202612-999999' ),
+			'buyerIdentifiers' => array( 'uen' => 'SHOULD-NOT-SAVE' ),
+			'customFields'     => array( array( 'label' => 'Bad', 'value' => 'Bad' ) ),
+			'sections'         => array( array( 'kind' => 'order_terms', 'heading' => 'Bad', 'body' => 'Bad', 'documents' => array( 'invoice' ) ) ),
+		),
+		array(),
+		'/alkamy-invoicing/v1/orders/25/documents',
+		array( 'id' => 25 )
+	);
+	rest_assert(
+		400 === error_status( $res )
+		&& 'alkamy_invalid_document_number' === ( $res instanceof WP_Error ? $res->get_error_code() : '' )
+		&& $saved_sections === $order_25->get_meta( '_alkamy_sections' )
+		&& $saved_fields === $order_25->get_meta( '_alkamy_custom_fields' )
+		&& $saved_uen === $order_25->get_meta( '_alkamy_buyer_uen' )
+		&& $saved_terms === $order_25->get_meta( '_ioefw_order_terms' ),
+		'POST /orders/25/documents rejects reserved invoice number with 400 without mutating sections, custom fields, or buyer UEN'
+	);
+
+	// GET reports archivedInvoice when issued invoice exists.
+	$GLOBALS['options']['alkamy_issued_invoice_25'] = array( 'number' => '202612-000001' );
+	$get_issued  = dispatch_route( $doc_route_key, 'GET', array(), array(), '/alkamy-invoicing/v1/orders/25/documents', array( 'id' => 25 ) );
+	$issued_data = $get_issued instanceof WP_REST_Response ? $get_issued->get_data() : array();
+	rest_assert(
+		true === ( $issued_data['invoiceNumberLocked'] ?? null )
+		&& array( 'issued' => true, 'number' => '202612-000001' ) === ( $issued_data['archivedInvoice'] ?? null ),
+		'GET /orders/25/documents reports archivedInvoice when issued invoice exists'
+	);
+
+	// POST returns 409 when auto_assign() lock is busy.
+	$GLOBALS['options']['alkamy_document_lock_25'] = time();
+	$res = dispatch_route(
+		$doc_route_key,
+		'POST',
+		array( 'numbers' => array( 'invoice' => '202612-000001' ) ),
+		array(),
+		'/alkamy-invoicing/v1/orders/25/documents',
+		array( 'id' => 25 )
+	);
+	rest_assert(
+		409 === error_status( $res )
+		&& 'alkamy_number_assign_busy' === ( $res instanceof WP_Error ? $res->get_error_code() : '' ),
+		'POST /orders/25/documents returns 409 when document number lock is busy'
+	);
+	unset( $GLOBALS['options']['alkamy_document_lock_25'] );
 } finally {
 	if ( is_file( $root . '/logo.png' ) ) {
 		unlink( $root . '/logo.png' );
