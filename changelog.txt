@@ -1,5 +1,10 @@
 *** Alkamy Order Editor Pro for WooCommerce Changelog ***
 
+2026-12-24 - version 1.8.1
+* New - Replace classic Edit Order workspace buttons with three uniform WPDS inline links (Open in Order Builder, Documents & PDF, Invoicing settings) inside a semantic navigation strip with Alkamy brand mark and accessible external-link copy.
+* Tweak - Upgrade classic order discount form, Order terms saved picker, and WooCommerce General Saved terms settings to WPDS design tokens with conditional wp-theme dependency, visible field labels, accessible mobile percentage input, keyboard/busy/focus management, and overwrite confirmation.
+* Fix - Prevent Saved terms row-index collisions in WooCommerce General Settings when removing a row before adding another.
+
 2026-12-24 - version 1.8.0
 * New - Move PDF layouts out of the standalone WooCommerce submenu into a native WPDS PDF Layouts tab inside WooCommerce > Order Builder with a DataViews list, sample previews, and sidebar highlight integration.
 * Dev - Deprecate classic Edit Order Invoicing mode toggle and legacy meta-boxes in favour of Open in Order Builder and Documents & PDF links while keeping classic inline item editing and Add custom item intact.

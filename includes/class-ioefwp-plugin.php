@@ -73,7 +73,9 @@ final class IOEFWP_Plugin {
 			'canCreateProducts' => class_exists( 'Alkamy_Order_Enhancements', false ) && current_user_can( 'edit_products' ),
 		);
 
-		wp_enqueue_style( 'ioefwp-order', plugins_url( 'assets/css/pro.css', IOEFWP_PLUGIN_FILE ), array(), IOEFWP_VERSION );
+		$style_deps = wp_style_is( 'wp-theme', 'registered' ) ? array( 'wp-theme' ) : array();
+
+		wp_enqueue_style( 'ioefwp-order', plugins_url( 'assets/css/pro.css', IOEFWP_PLUGIN_FILE ), $style_deps, IOEFWP_VERSION );
 		wp_enqueue_script( 'ioefwp-order', plugins_url( 'assets/js/pro-order.js', IOEFWP_PLUGIN_FILE ), array( 'jquery', 'wp-i18n', 'ioefw-order-editor' ), IOEFWP_VERSION, true );
 		wp_set_script_translations( 'ioefwp-order', 'inline-order-editor-pro' );
 		wp_add_inline_script( 'ioefwp-order', 'window.ioefwpSettings = ' . wp_json_encode( $settings ) . ';', 'before' );

@@ -4,7 +4,7 @@ Tags: woocommerce, phone orders, manual orders, order discount, repeat order
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,7 +50,7 @@ Save order changes before relying on a final PDF. An export does not charge a cu
 
 == Installation ==
 
-1. Install and activate WooCommerce and Alkamy Order Editor for WooCommerce. Use the current Free 1.0.10-alpha package with Pro 1.8.0.
+1. Install and activate WooCommerce and Alkamy Order Editor for WooCommerce. Use the current Free 1.0.10-alpha package with Pro 1.8.1.
 2. Upload the Pro ZIP under Plugins > Add Plugin > Upload Plugin, then activate it.
 3. Set your logo and business details under WooCommerce > Invoicing, and create custom layouts under WooCommerce > Order Builder > PDF Layouts.
 4. Open an order from WooCommerce > Order Builder (or click Open in Order Builder on the classic Edit Order screen) to edit items, sections, and documents.
@@ -104,6 +104,11 @@ Stripe terms: https://stripe.com/legal
 5. Preview and download buttons for each document.
 
 == Changelog ==
+
+= 1.8.1 =
+* Replace the classic Edit Order workspace buttons with three clean WPDS inline links (`Open in Order Builder`, `Documents & PDF`, `Invoicing settings ↗`) inside a semantic navigation strip with subtle Alkamy brand mark, screen-reader external-link text, and WPDS focus tokens.
+* Upgrade classic Pro controls (order discount form, Order terms saved picker, and WooCommerce General → Saved terms settings) to WPDS tokens with conditional `wp-theme` dependency, visible field labels, accessible mobile percentage entry (`inputmode="text"`), keyboard/busy/focus management, and overwrite confirmation on saved terms.
+* Fix Saved terms row-index collisions when removing a row before adding another in WooCommerce General Settings.
 
 = 1.8.0 =
 * Deprecate the legacy classic Edit Order Invoicing mode toggle and meta-boxes in favour of clean Open in Order Builder and Documents & PDF links while keeping classic inline item editing and Add custom item intact.

@@ -1,0 +1,145 @@
+/**
+ * Alkamy Order Editor Pro for WooCommerce: Saved terms settings field on WooCommerce > Settings > General.
+ * Scoped to .ioefwp-saved-terms and styled with WordPress Design System (WPDS) tokens.
+ */
+
+.ioefwp-saved-terms__rows {
+	display: flex;
+	flex-direction: column;
+	gap: var( --wpds-dimension-gap-md, 12px );
+	max-width: var( --wpds-dimension-surface-width-lg, 560px );
+}
+
+.ioefwp-saved-terms__row {
+	background: var( --wpds-color-background-surface-neutral-strong, #fff );
+	border: var( --wpds-border-width-xs, 1px ) solid var( --wpds-color-stroke-surface-neutral, #dbdbdb );
+	border-radius: var( --wpds-border-radius-md, 4px );
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: var( --wpds-dimension-gap-sm, 8px );
+	padding: var( --wpds-dimension-padding-md, 12px );
+}
+
+.ioefwp-saved-terms__row p {
+	margin: 0;
+}
+
+.ioefwp-saved-terms__row-head {
+	align-items: flex-end;
+	display: flex;
+	gap: var( --wpds-dimension-gap-sm, 8px );
+}
+
+.ioefwp-saved-terms__field {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: var( --wpds-dimension-gap-xs, 4px );
+}
+
+.ioefwp-saved-terms__label {
+	color: var( --wpds-color-foreground-content-neutral-weak, #6e6e6e );
+	font-size: var( --wpds-typography-font-size-sm, 12px );
+	font-weight: var( --wpds-typography-font-weight-emphasis, 600 );
+	line-height: var( --wpds-typography-line-height-xs, 16px );
+}
+
+.woocommerce table.form-table .ioefwp-saved-terms__row input.ioefwp-saved-terms__name,
+.woocommerce table.form-table .ioefwp-saved-terms__row textarea.ioefwp-saved-terms__textarea,
+.ioefwp-saved-terms__row input.ioefwp-saved-terms__name,
+.ioefwp-saved-terms__row textarea.ioefwp-saved-terms__textarea {
+	background: var( --wpds-color-background-interactive-neutral, #fff );
+	border: var( --wpds-border-width-xs, 1px ) solid var( --wpds-color-stroke-interactive-neutral, #8b8b8b );
+	border-radius: var( --wpds-border-radius-sm, 2px );
+	box-shadow: none;
+	box-sizing: border-box;
+	color: var( --wpds-color-foreground-content-neutral, #1e1e1e );
+	font-size: var( --wpds-typography-font-size-md, 13px );
+	line-height: var( --wpds-typography-line-height-sm, 20px );
+	margin: 0;
+	max-width: none;
+	width: 100%;
+}
+
+.ioefwp-saved-terms__row input.ioefwp-saved-terms__name {
+	height: var( --wpds-dimension-size-md, 32px );
+	min-height: var( --wpds-dimension-size-md, 32px );
+	padding: 0 var( --wpds-dimension-padding-sm, 8px );
+}
+
+.ioefwp-saved-terms__row textarea.ioefwp-saved-terms__textarea {
+	min-height: 76px;
+	padding: var( --wpds-dimension-padding-sm, 8px );
+	resize: vertical;
+}
+
+.ioefwp-saved-terms__row input.ioefwp-saved-terms__name:focus,
+.ioefwp-saved-terms__row input.ioefwp-saved-terms__name:focus-visible,
+.ioefwp-saved-terms__row textarea.ioefwp-saved-terms__textarea:focus,
+.ioefwp-saved-terms__row textarea.ioefwp-saved-terms__textarea:focus-visible {
+	border-color: var( --wpds-color-stroke-focus, #3858e9 );
+	box-shadow: 0 0 0 1px var( --wpds-color-stroke-focus, #3858e9 );
+	outline: 2px solid transparent;
+}
+
+.ioefwp-saved-terms__remove.button-link {
+	align-items: center;
+	border-radius: var( --wpds-border-radius-sm, 2px );
+	box-sizing: border-box;
+	color: var( --wpds-color-foreground-interactive-error, #cc1818 );
+	display: inline-flex;
+	flex: none;
+	font-size: var( --wpds-typography-font-size-md, 13px );
+	min-height: var( --wpds-dimension-size-md, 32px );
+	padding: 0 var( --wpds-dimension-padding-sm, 8px );
+	text-decoration: none;
+}
+
+.ioefwp-saved-terms__remove.button-link:hover {
+	color: var( --wpds-color-foreground-interactive-error-active, #470000 );
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.ioefwp-saved-terms__remove.button-link:focus-visible {
+	box-shadow: none;
+	color: var( --wpds-color-foreground-interactive-error-active, #470000 );
+	outline: var( --wpds-border-width-focus, 2px ) solid var( --wpds-color-stroke-focus, #3858e9 );
+	outline-offset: 2px;
+}
+
+.ioefwp-saved-terms__actions {
+	margin: var( --wpds-dimension-gap-md, 12px ) 0 var( --wpds-dimension-gap-xs, 4px );
+}
+
+.ioefwp-saved-terms__add.button {
+	align-items: center;
+	border-radius: var( --wpds-border-radius-sm, 2px );
+	display: inline-flex;
+	line-height: 1;
+	min-height: var( --wpds-dimension-size-md, 32px );
+	padding: 0 var( --wpds-dimension-padding-md, 12px );
+}
+
+@media screen and (max-width: 782px) {
+	.ioefwp-saved-terms__row-head {
+		align-items: stretch;
+		flex-direction: column;
+	}
+
+	.ioefwp-saved-terms__row input.ioefwp-saved-terms__name {
+		height: 44px;
+		min-height: 44px;
+	}
+
+	.ioefwp-saved-terms__remove.button-link {
+		align-self: flex-start;
+		min-height: 44px;
+		padding: 0 var( --wpds-dimension-padding-xs, 4px );
+	}
+
+	.ioefwp-saved-terms__add.button {
+		min-height: 44px;
+	}
+}

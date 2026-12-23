@@ -323,9 +323,13 @@ ob_start();
 IOEFWP_Order_Builder_Admin::render_classic_order_link( $GLOBALS['ob_state']['orders'][25] );
 $fallback_html = ob_get_clean();
 ob_assert(
-	false !== strpos( $fallback_html, 'Open in Order Builder' )
-	&& false !== strpos( $fallback_html, 'page=alkamy-order-builder&amp;order_id=25&amp;tab=order' ),
-	'fallback classic Edit Order hook renders Open in Order Builder when Invoicing is inactive'
+	false !== strpos( $fallback_html, '<nav class="alkamy-mode-controls alkamy-order-builder-link"' )
+	&& false !== strpos( $fallback_html, 'aria-label="Order workspace links"' )
+	&& false !== strpos( $fallback_html, 'Open in Order Builder' )
+	&& false !== strpos( $fallback_html, 'page=alkamy-order-builder&amp;order_id=25&amp;tab=order' )
+	&& false === strpos( $fallback_html, 'class="button' )
+	&& false === strpos( $fallback_html, 'style=' ),
+	'fallback classic Edit Order hook renders WPDS link nav without button classes or inline styles'
 );
 $GLOBALS['ob_state']['caps'] = array( 'read' => true );
 ob_start();
@@ -489,15 +493,22 @@ ob_start();
 Alkamy_Order_Enhancements::header( $GLOBALS['ob_state']['orders'][25] );
 $enh_html = ob_get_clean();
 ob_assert(
-	false !== strpos( $enh_html, 'Open in Order Builder' )
+	false !== strpos( $enh_html, '<nav class="alkamy-mode-controls" aria-label="Order workspace links">' )
+	&& false !== strpos( $enh_html, 'alkamy-mode-controls__brand' )
+	&& false !== strpos( $enh_html, 'Open in Order Builder' )
 	&& false !== strpos( $enh_html, 'page=alkamy-order-builder&amp;order_id=25&amp;tab=order' )
 	&& false !== strpos( $enh_html, 'Documents &amp; PDF' )
 	&& false !== strpos( $enh_html, 'page=alkamy-order-builder&amp;order_id=25&amp;tab=documents' )
 	&& false !== strpos( $enh_html, 'page=alkamy-invoicing' )
+	&& false !== strpos( $enh_html, 'rel="noopener noreferrer"' )
+	&& false !== strpos( $enh_html, '<span class="screen-reader-text"> (opens in a new tab)</span>' )
+	&& false === strpos( $enh_html, 'class="button' )
+	&& false === strpos( $enh_html, 'button-primary' )
+	&& false === strpos( $enh_html, 'style=' )
 	&& false === strpos( $enh_html, 'alkamy-invoice-mode' )
 	&& false === strpos( $enh_html, 'Invoicing mode' )
 	&& false === strpos( $enh_html, 'alkamy-custom-fields' ),
-	'Alkamy_Order_Enhancements::header() renders Order Builder & Documents links without deprecated Invoicing mode UI'
+	'Alkamy_Order_Enhancements::header() renders 3 WPDS links inside semantic nav without button classes or deprecated Invoicing mode UI'
 );
 
 $GLOBALS['ob_state']['hooks'] = array();
@@ -662,10 +673,16 @@ ob_assert(
 	'list mode tab=layouts hydrates pdfLayouts with published assignedTo labels only and raw unescaped sampleUrl'
 );
 
-// 12. Classic Edit Order keeps Pro custom_product suggestion listener and float-clearing layout CSS.
-$pro_order_js  = (string) file_get_contents( dirname( __DIR__ ) . '/assets/js/pro-order.js' );
-$pro_plugin    = (string) file_get_contents( dirname( __DIR__ ) . '/includes/class-ioefwp-plugin.php' );
-$pro_order_css = (string) file_get_contents( dirname( __DIR__ ) . '/assets/css/pro.css' );
+// 12. Classic Edit Order & Settings WPDS craft, token discipline, accessibility, and JS guards.
+$pro_order_js    = (string) file_get_contents( dirname( __DIR__ ) . '/assets/js/pro-order.js' );
+$pro_settings_js = (string) file_get_contents( dirname( __DIR__ ) . '/assets/js/pro-settings.js' );
+$pro_plugin      = (string) file_get_contents( dirname( __DIR__ ) . '/includes/class-ioefwp-plugin.php' );
+$pro_discount    = (string) file_get_contents( dirname( __DIR__ ) . '/includes/class-ioefwp-discount.php' );
+$pro_saved_terms = (string) file_get_contents( dirname( __DIR__ ) . '/includes/class-ioefwp-saved-terms.php' );
+$pro_order_css   = (string) file_get_contents( dirname( __DIR__ ) . '/assets/css/pro.css' );
+$pro_settings_css = (string) file_get_contents( dirname( __DIR__ ) . '/assets/css/pro-settings.css' );
+$legacy_admin_css = (string) file_get_contents( dirname( __DIR__ ) . '/modules/invoicing/assets/admin.css' );
+
 ob_assert(
 	false !== strpos( $pro_order_js, 'ioefw:suggestions' )
 	&& false !== strpos( $pro_order_js, 'custom_product' )
@@ -675,8 +692,34 @@ ob_assert(
 ob_assert(
 	false !== strpos( $pro_order_css, '.alkamy-mode-controls' )
 	&& false !== strpos( $pro_order_css, 'clear: both' )
-	&& false === strpos( $enh_html, 'style=' ),
-	'classic Edit Order action bar clears WooCommerce floated columns via pro.css without inline style'
+	&& false !== strpos( $pro_order_css, '--wpds-color-foreground-interactive-brand' )
+	&& false !== strpos( $pro_order_css, '--wpds-color-stroke-focus' )
+	&& 0 === preg_match( '/--wpds-[a-z0-9-]+\s*:/', $pro_order_css )
+	&& false !== strpos( $pro_settings_css, '--wpds-color-stroke-surface-neutral' )
+	&& 0 === preg_match( '/--wpds-[a-z0-9-]+\s*:/', $pro_settings_css )
+	&& false === strpos( $legacy_admin_css, '#order_data .alkamy-mode-controls{' )
+	&& false !== strpos( $pro_plugin, "wp_style_is( 'wp-theme', 'registered' )" )
+	&& false !== strpos( $pro_saved_terms, "wp_style_is( 'wp-theme', 'registered' )" )
+	&& false !== strpos( $pro_saved_terms, 'assets/css/pro-settings.css' ),
+	'classic Edit Order and Settings CSS use WPDS tokens with wp-theme dependency and zero local --wpds-* overrides'
+);
+ob_assert(
+	false !== strpos( $pro_discount, 'aria-expanded="false" aria-controls="ioefwp-discount-form"' )
+	&& false !== strpos( $pro_discount, 'inputmode="text"' )
+	&& false === strpos( $pro_discount, 'inputmode="decimal"' )
+	&& false !== strpos( $pro_discount, 'Apply discount' )
+	&& false === strpos( $pro_discount, 'button-primary' )
+	&& false !== strpos( $pro_order_js, 'aria-invalid' )
+	&& false !== strpos( $pro_order_js, 'window.confirm' ),
+	'classic discount form and order terms picker implement accessible mobile inputmode, WPDS secondary apply, ARIA state, and overwrite confirm'
+);
+ob_assert(
+	false === strpos( $pro_saved_terms, 'style=' )
+	&& false !== strpos( $pro_saved_terms, 'class="ioefwp-saved-terms__row"' )
+	&& false !== strpos( $pro_saved_terms, 'ioefwp-saved-terms-divider' )
+	&& false !== strpos( $pro_settings_js, 'nextIndex' )
+	&& false === strpos( $pro_settings_js, 'const index = rows.children.length' ),
+	'Saved terms field omits inline style attributes, preserves row class contract, and uses monotonic row indices in pro-settings.js'
 );
 
 $GLOBALS['ob_state']['caps'] = array(
