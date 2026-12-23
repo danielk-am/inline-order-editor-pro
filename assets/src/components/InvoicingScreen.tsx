@@ -23,6 +23,7 @@ import type {
 	InvoicingTabSlug,
 } from '../types';
 import { resolveLegacyHashRedirect } from '../utils/invoicingHelpers';
+import { BrandingTab } from './BrandingTab';
 import { DocumentsTab } from './DocumentsTab';
 
 interface NoticeItem extends InvoicingNotice {
@@ -332,7 +333,9 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 						isBusy={ isSaving }
 						onClick={ handleSaveClick }
 					>
-						{ __( 'Save changes', 'inline-order-editor-pro' ) }
+						{ activeTab === 'branding'
+							? __( 'Save branding', 'inline-order-editor-pro' )
+							: __( 'Save changes', 'inline-order-editor-pro' ) }
 					</Button>
 				</div>
 			);
@@ -354,11 +357,7 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 		tabHref,
 	] );
 
-	// Keep shell callbacks referenced for upcoming tab components (Tasks 6–7).
-	void onClearNotices;
-	void onDirtyChange;
-	void onRegisterSave;
-	void onStatusChange;
+	// Keep shell callback referenced for upcoming tab components (Task 7).
 	void onHeaderActionsChange;
 
 	const headerActions = customHeaderActions ?? defaultHeaderActions;
@@ -372,6 +371,16 @@ export function InvoicingScreen( { boot }: { boot: InvoicingBootPayload } ) {
 			case 'documents':
 				return <DocumentsTab boot={ boot } onNotice={ onNotice } />;
 			case 'branding':
+				return (
+					<BrandingTab
+						boot={ boot }
+						onNotice={ onNotice }
+						onClearNotices={ onClearNotices }
+						onDirtyChange={ onDirtyChange }
+						onRegisterSave={ onRegisterSave }
+						onStatusChange={ onStatusChange }
+					/>
+				);
 			case 'delivery':
 			case 'presets':
 				return (
