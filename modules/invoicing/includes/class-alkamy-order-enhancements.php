@@ -22,26 +22,42 @@ final class Alkamy_Order_Enhancements {
    return;
   }
 
-  $links      = array();
+  $links       = array();
   $has_builder = class_exists( 'IOEFWP_Order_Builder_Admin', false ) && method_exists( 'IOEFWP_Order_Builder_Admin', 'url' );
 
   if ( $has_builder && current_user_can( 'edit_shop_orders' ) ) {
-   $links[] = '<a class="button button-primary" href="' . esc_url( IOEFWP_Order_Builder_Admin::url( $order_id, 'order' ) ) . '">' . esc_html__( 'Open in Order Builder', 'inline-order-editor-pro' ) . '</a>';
+   $links[] = '<a class="alkamy-mode-controls__link alkamy-mode-controls__link--primary" href="' . esc_url( IOEFWP_Order_Builder_Admin::url( $order_id, 'order' ) ) . '">' . esc_html__( 'Open in Order Builder', 'inline-order-editor-pro' ) . '</a>';
   }
 
   if ( current_user_can( 'manage_woocommerce' ) ) {
    $docs_url = $has_builder && current_user_can( 'edit_shop_orders' )
     ? IOEFWP_Order_Builder_Admin::url( $order_id, 'documents' )
     : Alkamy_Admin::url( $order_id );
-   $links[]  = '<a class="button" href="' . esc_url( $docs_url ) . '">' . esc_html__( 'Documents & PDF', 'inline-order-editor-pro' ) . '</a>';
-   $links[]  = '<a href="' . esc_url( Alkamy_Admin::url() ) . '" target="_blank" rel="noopener" title="' . esc_attr__( 'Invoicing settings (opens in a new tab)', 'inline-order-editor-pro' ) . '">' . esc_html__( 'Invoicing settings', 'inline-order-editor-pro' ) . ' <span aria-hidden="true">↗</span></a>';
+   $links[]  = '<a class="alkamy-mode-controls__link" href="' . esc_url( $docs_url ) . '">' . esc_html__( 'Documents & PDF', 'inline-order-editor-pro' ) . '</a>';
+   $links[]  = '<a class="alkamy-mode-controls__link" href="' . esc_url( Alkamy_Admin::url() ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Invoicing settings', 'inline-order-editor-pro' ) . ' <span aria-hidden="true">↗</span><span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'inline-order-editor-pro' ) . '</span></a>';
   }
 
   if ( ! $links ) {
    return;
   }
 
-  echo '<div class="alkamy-mode-controls">' . implode( ' ', $links ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Every link is individually escaped with esc_url(), esc_attr__(), and esc_html__().
+  $brand = '<span class="alkamy-mode-controls__brand" aria-hidden="true">'
+   . '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="12" height="12" focusable="false">'
+   . '<circle cx="14" cy="14" r="9" fill="currentColor" />'
+   . '<circle cx="50" cy="14" r="9" fill="currentColor" />'
+   . '<circle cx="86" cy="14" r="9" fill="currentColor" />'
+   . '<circle cx="14" cy="50" r="9" fill="currentColor" />'
+   . '<circle cx="50" cy="50" r="12.5" fill="#9A6F1E" />'
+   . '<circle cx="86" cy="50" r="9" fill="currentColor" />'
+   . '<circle cx="14" cy="86" r="9" fill="currentColor" />'
+   . '<circle cx="50" cy="86" r="9" fill="currentColor" />'
+   . '<circle cx="86" cy="86" r="9" fill="currentColor" />'
+   . '</svg>'
+   . '<span class="alkamy-mode-controls__brand-name">Alkamy</span>'
+   . '<span class="alkamy-mode-controls__divider"></span>'
+   . '</span>';
+
+  echo '<nav class="alkamy-mode-controls" aria-label="' . esc_attr__( 'Order workspace links', 'inline-order-editor-pro' ) . '">' . $brand . implode( ' ', $links ) . '</nav>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static decorative SVG and every link/attribute is individually escaped with esc_url(), esc_attr__(), and esc_html__().
  }
  public static function shipping_choice( $order, $same ) {
   $order->update_meta_data( '_alkamy_shipping_same_billing', $same ? '1' : '0' );

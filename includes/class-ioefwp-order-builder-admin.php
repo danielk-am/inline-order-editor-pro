@@ -228,7 +228,7 @@ final class IOEFWP_Order_Builder_Admin {
 			: null;
 
 		return array(
-			'version'                => defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.7.0',
+			'version'                => defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.8.1',
 			'mode'                   => $mode,
 			'orderId'                => $order_id,
 			'orderFound'             => $order_found,
@@ -278,7 +278,7 @@ final class IOEFWP_Order_Builder_Admin {
 
 		$plugin_dir       = plugin_dir_path( IOEFWP_PLUGIN_FILE );
 		$plugin_url       = plugin_dir_url( IOEFWP_PLUGIN_FILE );
-		$fallback_version = defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.7.0';
+		$fallback_version = defined( 'IOEFWP_VERSION' ) ? IOEFWP_VERSION : '1.8.1';
 		$asset_file       = $plugin_dir . 'build/index.asset.php';
 		$asset            = is_readable( $asset_file )
 			? include $asset_file
@@ -350,7 +350,23 @@ final class IOEFWP_Order_Builder_Admin {
 			return;
 		}
 
-		echo '<p class="alkamy-order-builder-link"><a class="button" href="' . esc_url( self::url( $order_id, 'order' ) ) . '">' . esc_html__( 'Open in Order Builder', 'inline-order-editor-pro' ) . '</a></p>';
+		$brand = '<span class="alkamy-mode-controls__brand" aria-hidden="true">'
+			. '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="12" height="12" focusable="false">'
+			. '<circle cx="14" cy="14" r="9" fill="currentColor" />'
+			. '<circle cx="50" cy="14" r="9" fill="currentColor" />'
+			. '<circle cx="86" cy="14" r="9" fill="currentColor" />'
+			. '<circle cx="14" cy="50" r="9" fill="currentColor" />'
+			. '<circle cx="50" cy="50" r="12.5" fill="#9A6F1E" />'
+			. '<circle cx="86" cy="50" r="9" fill="currentColor" />'
+			. '<circle cx="14" cy="86" r="9" fill="currentColor" />'
+			. '<circle cx="50" cy="86" r="9" fill="currentColor" />'
+			. '<circle cx="86" cy="86" r="9" fill="currentColor" />'
+			. '</svg>'
+			. '<span class="alkamy-mode-controls__brand-name">Alkamy</span>'
+			. '<span class="alkamy-mode-controls__divider"></span>'
+			. '</span>';
+
+		echo '<nav class="alkamy-mode-controls alkamy-order-builder-link" aria-label="' . esc_attr__( 'Order workspace links', 'inline-order-editor-pro' ) . '">' . $brand . '<a class="alkamy-mode-controls__link alkamy-mode-controls__link--primary" href="' . esc_url( self::url( $order_id, 'order' ) ) . '">' . esc_html__( 'Open in Order Builder', 'inline-order-editor-pro' ) . '</a></nav>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static decorative SVG and escaped URL/labels.
 	}
 
 	/**

@@ -109,26 +109,28 @@ final class IOEFWP_Saved_Terms {
 			<th scope="row" class="titledesc"><?php echo esc_html( isset( $field['title'] ) ? $field['title'] : '' ); ?></th>
 			<td class="forminp ioefwp-saved-terms">
 				<input type="hidden" name="<?php echo esc_attr( self::OPTION ); ?>[keep]" value="1" />
+				<span class="screen-reader-text ioefwp-saved-terms__status" role="status" aria-live="polite"></span>
 				<div class="ioefwp-saved-terms__rows">
 					<?php foreach ( $rows as $index => $row ) : ?>
-						<div class="ioefwp-saved-terms__row" style="margin-bottom: 12px;">
-							<p>
-								<label>
-									<span class="screen-reader-text"><?php esc_html_e( 'Name of these terms', 'inline-order-editor-pro' ); ?></span>
-									<input type="text" class="regular-text" name="<?php echo esc_attr( self::OPTION . '[' . $index . '][name]' ); ?>" value="<?php echo esc_attr( $row['name'] ); ?>" placeholder="<?php esc_attr_e( 'Name, for example Wedding orders', 'inline-order-editor-pro' ); ?>" />
+						<div class="ioefwp-saved-terms__row">
+							<p class="ioefwp-saved-terms__row-head">
+								<label class="ioefwp-saved-terms__field">
+									<span class="ioefwp-saved-terms__label"><?php esc_html_e( 'Name', 'inline-order-editor-pro' ); ?></span>
+									<input type="text" class="regular-text ioefwp-saved-terms__name" name="<?php echo esc_attr( self::OPTION . '[' . $index . '][name]' ); ?>" value="<?php echo esc_attr( $row['name'] ); ?>" placeholder="<?php esc_attr_e( 'Name, for example Wedding orders', 'inline-order-editor-pro' ); ?>" />
 								</label>
-								<button type="button" class="button-link ioefwp-saved-terms__remove"><?php esc_html_e( 'Remove', 'inline-order-editor-pro' ); ?></button>
+								<button type="button" class="button-link button-link-delete ioefwp-saved-terms__remove" aria-label="<?php esc_attr_e( 'Remove saved terms row', 'inline-order-editor-pro' ); ?>"><?php esc_html_e( 'Remove', 'inline-order-editor-pro' ); ?></button>
 							</p>
-							<p>
-								<label>
-									<span class="screen-reader-text"><?php esc_html_e( 'The terms', 'inline-order-editor-pro' ); ?></span>
-									<textarea name="<?php echo esc_attr( self::OPTION . '[' . $index . '][text]' ); ?>" rows="3" style="min-width: 50%;" placeholder="<?php esc_attr_e( 'The terms', 'inline-order-editor-pro' ); ?>"><?php echo esc_textarea( $row['text'] ); ?></textarea>
+							<p class="ioefwp-saved-terms__row-body">
+								<label class="ioefwp-saved-terms__field">
+									<span class="ioefwp-saved-terms__label"><?php esc_html_e( 'Terms text', 'inline-order-editor-pro' ); ?></span>
+									<textarea class="ioefwp-saved-terms__textarea" name="<?php echo esc_attr( self::OPTION . '[' . $index . '][text]' ); ?>" rows="3" placeholder="<?php esc_attr_e( 'The terms', 'inline-order-editor-pro' ); ?>"><?php echo esc_textarea( $row['text'] ); ?></textarea>
 								</label>
 							</p>
 						</div>
 					<?php endforeach; ?>
 				</div>
-				<p><button type="button" class="button ioefwp-saved-terms__add"><?php esc_html_e( 'Add another', 'inline-order-editor-pro' ); ?></button></p>
+				<p class="ioefwp-saved-terms__actions"><button type="button" class="button ioefwp-saved-terms__add"><?php esc_html_e( 'Add another', 'inline-order-editor-pro' ); ?></button></p>
+				<p class="description"><?php esc_html_e( 'Both a name and terms text are required to save a row.', 'inline-order-editor-pro' ); ?></p>
 			</td>
 		</tr>
 		<?php
@@ -160,8 +162,8 @@ final class IOEFWP_Saved_Terms {
 			return;
 		}
 		?>
-		<span aria-hidden="true">|</span>
-		<label>
+		<span class="ioefwp-saved-terms-divider" aria-hidden="true"></span>
+		<label class="ioefwp-saved-terms-picker-wrap">
 			<span class="screen-reader-text"><?php esc_html_e( 'Use saved terms', 'inline-order-editor-pro' ); ?></span>
 			<select class="ioefwp-saved-terms-picker">
 				<option value=""><?php esc_html_e( 'Use saved terms', 'inline-order-editor-pro' ); ?></option>
@@ -183,6 +185,10 @@ final class IOEFWP_Saved_Terms {
 			return;
 		}
 
-		wp_enqueue_script( 'ioefwp-settings', plugins_url( 'assets/js/pro-settings.js', IOEFWP_PLUGIN_FILE ), array(), IOEFWP_VERSION, true );
+		$style_deps = wp_style_is( 'wp-theme', 'registered' ) ? array( 'wp-theme' ) : array();
+
+		wp_enqueue_style( 'ioefwp-settings', plugins_url( 'assets/css/pro-settings.css', IOEFWP_PLUGIN_FILE ), $style_deps, IOEFWP_VERSION );
+		wp_enqueue_script( 'ioefwp-settings', plugins_url( 'assets/js/pro-settings.js', IOEFWP_PLUGIN_FILE ), array( 'wp-i18n' ), IOEFWP_VERSION, true );
+		wp_set_script_translations( 'ioefwp-settings', 'inline-order-editor-pro' );
 	}
 }

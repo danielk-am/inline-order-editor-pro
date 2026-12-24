@@ -48,6 +48,9 @@
 		if ( editor().notice ) {
 			editor().notice( text, type );
 		}
+		if ( wp.a11y && wp.a11y.speak ) {
+			wp.a11y.speak( text, 'error' === type ? 'assertive' : 'polite' );
+		}
 	}
 
 	function form() {
@@ -58,9 +61,35 @@
 		return document.querySelector( BOX + ' .ioefwp-discount-' + name );
 	}
 
+	function setFormBusy( isBusy ) {
+		const element = form();
+		const applyButton = field( 'apply' );
+
+		busy = isBusy;
+
+		if ( ! element ) {
+			return;
+		}
+
+		element.setAttribute( 'aria-busy', isBusy ? 'true' : 'false' );
+		element.querySelectorAll( 'input, button' ).forEach( function ( control ) {
+			control.disabled = isBusy;
+		} );
+
+		if ( applyButton ) {
+			if ( isBusy ) {
+				applyButton.dataset.idleLabel = applyButton.textContent;
+				applyButton.textContent = __( 'Applying…', 'inline-order-editor-pro' );
+			} else if ( applyButton.dataset.idleLabel ) {
+				applyButton.textContent = applyButton.dataset.idleLabel;
+			}
+		}
+	}
+
 	function showForm( show ) {
 		const element = form();
 		const open = field( 'open' );
+		const amount = field( 'amount' );
 
 		if ( ! element || ! open ) {
 			return;
@@ -69,9 +98,16 @@
 		// The form has a line of its own under the totals, so the order's buttons stay where they are.
 		( element.closest( '.ioefwp-discount-row' ) || element ).hidden = ! show;
 		open.hidden = show;
+		open.setAttribute( 'aria-expanded', show ? 'true' : 'false' );
+
+		if ( amount ) {
+			amount.removeAttribute( 'aria-invalid' );
+		}
 
 		if ( show ) {
-			field( 'amount' ).focus();
+			if ( amount ) {
+				amount.focus();
+			}
 		} else {
 			open.focus();
 		}
@@ -106,10 +142,13 @@
 		}
 
 		if ( '' === amount.value.trim() ) {
+			amount.setAttribute( 'aria-invalid', 'true' );
 			say( __( 'Type a discount first, such as 10 or 10%.', 'inline-order-editor-pro' ), 'error' );
 			amount.focus();
 			return;
 		}
+
+		amount.removeAttribute( 'aria-invalid' );
 
 		const body = new URLSearchParams();
 		const address = editor().taxAddress ? editor().taxAddress() : {};
@@ -124,8 +163,7 @@
 			body.append( key, address[ key ] || '' );
 		} );
 
-		busy = true;
-		form().setAttribute( 'aria-busy', 'true' );
+		setFormBusy( true );
 
 		window
 			.fetch( settings.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body } )
@@ -138,19 +176,24 @@
 			.then( function ( response ) {
 				const failed = __( 'The discount was not added. Try again.', 'inline-order-editor-pro' );
 
-				busy = false;
-
-				if ( form() ) {
-					form().removeAttribute( 'aria-busy' );
-				}
+				setFormBusy( false );
 
 				if ( ! response || ! response.success ) {
+					const currentAmount = field( 'amount' );
+					if ( currentAmount ) {
+						currentAmount.setAttribute( 'aria-invalid', 'true' );
+						currentAmount.focus();
+					}
 					say( ( response && response.data && response.data.message ) || failed, 'error' );
 					return;
 				}
 
 				if ( editor().draw ) {
 					editor().draw( response.data );
+					const refreshedOpen = field( 'open' );
+					if ( refreshedOpen ) {
+						refreshedOpen.focus();
+					}
 				} else {
 					window.location.reload();
 				}
@@ -160,13 +203,34 @@
 	}
 
 	$( document )
-		// Saved terms: fill the box. The order's own Create or Update button saves it.
+		// Saved terms: fill the box after confirming overwrite of existing edits.
 		.on( 'change', '.ioefwp-saved-terms-picker', function () {
 			const terms = document.getElementById( 'ioefw-order-terms-text' );
+			const selectedOption = this.options && this.selectedIndex >= 0 ? this.options[ this.selectedIndex ] : null;
+			const selectedLabel = selectedOption ? selectedOption.text : '';
+			const nextValue = this.value;
 
-			if ( terms && '' !== this.value ) {
-				terms.value = this.value;
+			if ( terms && '' !== nextValue ) {
+				const currentValue = terms.value.trim();
+				if (
+					'' !== currentValue &&
+					currentValue !== nextValue.trim() &&
+					! window.confirm( __( 'Replace this order’s current terms with the selected saved terms?', 'inline-order-editor-pro' ) )
+				) {
+					this.selectedIndex = 0;
+					return;
+				}
+
+				terms.value = nextValue;
+				terms.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 				terms.focus();
+				say(
+					sprintf(
+						/* translators: %s: saved terms preset name. */
+						__( 'Applied saved terms: %s. Update the order to save.', 'inline-order-editor-pro' ),
+						selectedLabel
+					)
+				);
 			}
 
 			this.selectedIndex = 0;
@@ -177,22 +241,30 @@
 			showForm( true );
 		} )
 		.on( 'click', BOX + ' .ioefwp-discount-cancel', function () {
-			showForm( false );
+			if ( ! busy ) {
+				showForm( false );
+			}
 		} )
 		.on( 'click', BOX + ' .ioefwp-discount-apply', applyDiscount )
-		.on( 'keydown', BOX + ' .ioefwp-discount-form input', function ( event ) {
+		.on( 'input', BOX + ' .ioefwp-discount-amount', function () {
+			this.removeAttribute( 'aria-invalid' );
+		} )
+		.on( 'keydown', BOX + ' .ioefwp-discount-form', function ( event ) {
 			if ( event.isComposing || 229 === event.keyCode ) {
 				return;
 			}
 
-			if ( 'Enter' === event.key ) {
+			if ( 'Escape' === event.key && ! busy ) {
+				event.preventDefault();
+				showForm( false );
+				return;
+			}
+
+			if ( 'Enter' === event.key && event.target && 'INPUT' === event.target.tagName ) {
 				// Never let Enter reach the order form: it would save the whole order.
 				event.preventDefault();
 				event.stopPropagation();
 				applyDiscount();
-			} else if ( 'Escape' === event.key ) {
-				event.preventDefault();
-				showForm( false );
 			}
 		} );
 } )( window.jQuery, window.wp, window.ioefwpSettings );

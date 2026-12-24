@@ -1,17 +1,104 @@
 /**
- * Alkamy Order Editor Pro for WooCommerce: the order screen. Scoped to the add-on's own class names.
+ * Alkamy Order Editor Pro for WooCommerce: classic WooCommerce order screen.
+ * Scoped to the add-on's own class names and styled with WordPress Design System (WPDS) tokens.
  */
 
-/* The discount form: one line under the order's totals, kept whole so it never wraps on a wide screen. */
+/* Classic Edit Order workspace links below Customer in #order_data. */
+#order_data .alkamy-mode-controls,
+#order_data .alkamy-order-builder-link {
+	align-items: center;
+	border-top: var( --wpds-border-width-xs, 1px ) solid var( --wpds-color-stroke-surface-neutral-weak, #f0f0f0 );
+	box-sizing: border-box;
+	clear: both;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var( --wpds-dimension-gap-xs, 4px ) var( --wpds-dimension-gap-md, 12px );
+	margin: var( --wpds-dimension-gap-md, 12px ) 0 0;
+	padding: var( --wpds-dimension-padding-md, 12px ) 0 0;
+	width: 100%;
+}
+
+#order_data .alkamy-mode-controls__brand {
+	align-items: center;
+	color: var( --wpds-color-foreground-content-neutral-weak, #6e6e6e );
+	display: inline-flex;
+	gap: 6px;
+	min-height: var( --wpds-dimension-size-md, 32px );
+}
+
+#order_data .alkamy-mode-controls__brand svg {
+	display: block;
+	flex-shrink: 0;
+	opacity: 0.78;
+}
+
+#order_data .alkamy-mode-controls__brand-name {
+	font-size: var( --wpds-typography-font-size-sm, 12px );
+	font-weight: var( --wpds-typography-font-weight-emphasis, 600 );
+	letter-spacing: 0.02em;
+	line-height: var( --wpds-typography-line-height-xs, 16px );
+}
+
+#order_data .alkamy-mode-controls__divider {
+	background: var( --wpds-color-stroke-surface-neutral, #dbdbdb );
+	display: inline-block;
+	height: 12px;
+	margin-left: var( --wpds-dimension-gap-xs, 4px );
+	width: var( --wpds-border-width-xs, 1px );
+}
+
+#order_data .alkamy-mode-controls a.alkamy-mode-controls__link {
+	align-items: center;
+	border-radius: var( --wpds-border-radius-sm, 2px );
+	box-sizing: border-box;
+	color: var( --wpds-color-foreground-interactive-brand, #3858e9 );
+	display: inline-flex;
+	font-size: var( --wpds-typography-font-size-md, 13px );
+	font-weight: var( --wpds-typography-font-weight-default, 400 );
+	gap: var( --wpds-dimension-gap-xs, 4px );
+	line-height: var( --wpds-typography-line-height-sm, 20px );
+	min-height: var( --wpds-dimension-size-md, 32px );
+	padding: var( --wpds-dimension-padding-xs, 4px ) 2px;
+	text-decoration: none;
+}
+
+#order_data .alkamy-mode-controls a.alkamy-mode-controls__link--primary {
+	font-weight: var( --wpds-typography-font-weight-emphasis, 600 );
+}
+
+#order_data .alkamy-mode-controls a.alkamy-mode-controls__link:hover {
+	color: var( --wpds-color-foreground-interactive-brand-active, #0b0070 );
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+#order_data .alkamy-mode-controls a.alkamy-mode-controls__link:focus-visible {
+	box-shadow: none;
+	color: var( --wpds-color-foreground-interactive-brand-active, #0b0070 );
+	outline: var( --wpds-border-width-focus, 2px ) solid var( --wpds-color-stroke-focus, #3858e9 );
+	outline-offset: 2px;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+/* The discount form: framed WPDS compact surface on its own line under order totals. */
 #woocommerce-order-items .ioefwp-discount-row td {
-	padding-top: 12px;
-	white-space: nowrap;
+	padding-top: var( --wpds-dimension-padding-md, 12px );
 }
 
 #woocommerce-order-items .ioefwp-discount-form {
-	align-items: center;
+	align-items: flex-end;
+	background: var( --wpds-color-background-surface-neutral, #fcfcfc );
+	border: var( --wpds-border-width-xs, 1px ) solid var( --wpds-color-stroke-surface-neutral, #dbdbdb );
+	border-radius: var( --wpds-border-radius-md, 4px );
+	box-sizing: border-box;
 	display: inline-flex;
-	gap: 6px;
+	flex-wrap: wrap;
+	gap: var( --wpds-dimension-gap-sm, 8px );
+	justify-content: flex-end;
+	max-width: 100%;
+	padding: var( --wpds-dimension-padding-sm, 8px ) var( --wpds-dimension-padding-md, 12px );
+	text-align: left;
 	vertical-align: middle;
 }
 
@@ -21,41 +108,195 @@
 	display: none;
 }
 
-@media screen and (max-width: 782px) {
-	#woocommerce-order-items .ioefwp-discount-row td {
-		white-space: normal;
-	}
-
-	#woocommerce-order-items .ioefwp-discount-form {
-		flex-wrap: wrap;
-		justify-content: flex-end;
-	}
-}
-
 #woocommerce-order-items .ioefwp-discount-form[aria-busy="true"] {
-	opacity: 0.6;
-	pointer-events: none;
+	opacity: 0.65;
 }
 
-#woocommerce-order-items .ioefwp-discount-form input[type="text"] {
+#woocommerce-order-items .ioefwp-discount-field {
+	display: inline-flex;
+	flex-direction: column;
+	gap: var( --wpds-dimension-gap-xs, 4px );
 	margin: 0;
 }
 
-#ioefw-order-terms .ioefwp-saved-terms-picker {
-	max-width: 240px;
-	vertical-align: baseline;
+#woocommerce-order-items .ioefwp-discount-field__label {
+	color: var( --wpds-color-foreground-content-neutral-weak, #6e6e6e );
+	font-size: var( --wpds-typography-font-size-sm, 12px );
+	font-weight: var( --wpds-typography-font-weight-emphasis, 600 );
+	line-height: var( --wpds-typography-line-height-xs, 16px );
 }
 
-/* Clear WooCommerce's floated .form-field inputs inside #order_data .order_data_column. */
-#order_data .alkamy-mode-controls,
-#order_data .alkamy-order-builder-link {
-	align-items: center;
+#woocommerce-order-items .ioefwp-discount-form input[type="text"] {
+	background: var( --wpds-color-background-interactive-neutral, #fff );
+	border: var( --wpds-border-width-xs, 1px ) solid var( --wpds-color-stroke-interactive-neutral, #8b8b8b );
+	border-radius: var( --wpds-border-radius-sm, 2px );
+	box-shadow: none;
 	box-sizing: border-box;
-	clear: both;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	margin: 12px 0 0;
-	padding-top: 8px;
-	width: 100%;
+	color: var( --wpds-color-foreground-content-neutral, #1e1e1e );
+	font-size: var( --wpds-typography-font-size-md, 13px );
+	height: var( --wpds-dimension-size-md, 32px );
+	line-height: var( --wpds-typography-line-height-sm, 20px );
+	margin: 0;
+	min-height: var( --wpds-dimension-size-md, 32px );
+	padding: 0 var( --wpds-dimension-padding-sm, 8px );
+}
+
+#woocommerce-order-items .ioefwp-discount-form input.ioefwp-discount-amount {
+	width: 82px;
+}
+
+#woocommerce-order-items .ioefwp-discount-form input.ioefwp-discount-label {
+	width: 112px;
+}
+
+#woocommerce-order-items .ioefwp-discount-form input[type="text"]:focus,
+#woocommerce-order-items .ioefwp-discount-form input[type="text"]:focus-visible {
+	border-color: var( --wpds-color-stroke-focus, #3858e9 );
+	box-shadow: 0 0 0 1px var( --wpds-color-stroke-focus, #3858e9 );
+	outline: 2px solid transparent;
+}
+
+#woocommerce-order-items .ioefwp-discount-form input[aria-invalid="true"] {
+	border-color: var( --wpds-color-stroke-interactive-error, #cc1818 );
+	box-shadow: 0 0 0 1px var( --wpds-color-stroke-interactive-error, #cc1818 );
+}
+
+#woocommerce-order-items .ioefwp-discount-actions {
+	align-items: center;
+	display: inline-flex;
+	gap: var( --wpds-dimension-gap-sm, 8px );
+}
+
+#woocommerce-order-items .ioefwp-discount-apply {
+	align-items: center;
+	background: var( --wpds-color-background-interactive-neutral, #fff );
+	border: var( --wpds-border-width-xs, 1px ) solid var( --wpds-color-stroke-interactive-brand, #3858e9 );
+	border-radius: var( --wpds-border-radius-sm, 2px );
+	box-sizing: border-box;
+	color: var( --wpds-color-foreground-interactive-brand, #3858e9 );
+	display: inline-flex;
+	font-size: var( --wpds-typography-font-size-md, 13px );
+	font-weight: var( --wpds-typography-font-weight-emphasis, 600 );
+	height: var( --wpds-dimension-size-md, 32px );
+	line-height: 1;
+	margin: 0;
+	min-height: var( --wpds-dimension-size-md, 32px );
+	padding: 0 var( --wpds-dimension-padding-md, 12px );
+}
+
+#woocommerce-order-items .ioefwp-discount-apply:hover:not( :disabled ) {
+	background: var( --wpds-color-background-interactive-brand-weak-active, #e4e9f7 );
+	border-color: var( --wpds-color-stroke-interactive-brand, #3858e9 );
+	color: var( --wpds-color-foreground-interactive-brand-active, #0b0070 );
+}
+
+#woocommerce-order-items .ioefwp-discount-apply:focus-visible {
+	box-shadow: none;
+	outline: var( --wpds-border-width-focus, 2px ) solid var( --wpds-color-stroke-focus, #3858e9 );
+	outline-offset: 2px;
+}
+
+#woocommerce-order-items .ioefwp-discount-cancel {
+	align-items: center;
+	border-radius: var( --wpds-border-radius-sm, 2px );
+	box-sizing: border-box;
+	color: var( --wpds-color-foreground-interactive-neutral-weak, #6e6e6e );
+	display: inline-flex;
+	font-size: var( --wpds-typography-font-size-md, 13px );
+	min-height: var( --wpds-dimension-size-md, 32px );
+	padding: 0 var( --wpds-dimension-padding-sm, 8px );
+	text-decoration: none;
+}
+
+#woocommerce-order-items .ioefwp-discount-cancel:hover:not( :disabled ) {
+	color: var( --wpds-color-foreground-interactive-neutral-weak-active, #1e1e1e );
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+#woocommerce-order-items .ioefwp-discount-cancel:focus-visible {
+	box-shadow: none;
+	color: var( --wpds-color-foreground-interactive-neutral-weak-active, #1e1e1e );
+	outline: var( --wpds-border-width-focus, 2px ) solid var( --wpds-color-stroke-focus, #3858e9 );
+	outline-offset: 2px;
+}
+
+/* Order terms saved-terms picker inside #ioefw-order-terms. */
+#ioefw-order-terms .ioefwp-saved-terms-divider {
+	background: var( --wpds-color-stroke-surface-neutral, #dbdbdb );
+	display: inline-block;
+	height: 14px;
+	margin: 0 var( --wpds-dimension-gap-sm, 8px );
+	vertical-align: middle;
+	width: var( --wpds-border-width-xs, 1px );
+}
+
+#ioefw-order-terms .ioefwp-saved-terms-picker-wrap {
+	display: inline-block;
+	vertical-align: middle;
+}
+
+#ioefw-order-terms .ioefwp-saved-terms-picker {
+	background-color: var( --wpds-color-background-interactive-neutral, #fff );
+	border: var( --wpds-border-width-xs, 1px ) solid var( --wpds-color-stroke-interactive-neutral, #8b8b8b );
+	border-radius: var( --wpds-border-radius-sm, 2px );
+	box-shadow: none;
+	color: var( --wpds-color-foreground-content-neutral, #1e1e1e );
+	font-size: var( --wpds-typography-font-size-md, 13px );
+	line-height: var( --wpds-typography-line-height-sm, 20px );
+	max-width: var( --wpds-dimension-surface-width-xs, 240px );
+	min-height: var( --wpds-dimension-size-md, 32px );
+	vertical-align: middle;
+}
+
+#ioefw-order-terms .ioefwp-saved-terms-picker:focus,
+#ioefw-order-terms .ioefwp-saved-terms-picker:focus-visible {
+	border-color: var( --wpds-color-stroke-focus, #3858e9 );
+	box-shadow: 0 0 0 1px var( --wpds-color-stroke-focus, #3858e9 );
+	outline: 2px solid transparent;
+}
+
+@media screen and (max-width: 782px) {
+	#order_data .alkamy-mode-controls a.alkamy-mode-controls__link {
+		min-height: 44px;
+		padding: var( --wpds-dimension-padding-sm, 8px ) 2px;
+	}
+
+	#woocommerce-order-items .ioefwp-discount-form {
+		display: flex;
+		width: 100%;
+	}
+
+	#woocommerce-order-items .ioefwp-discount-field {
+		flex: 1 1 120px;
+	}
+
+	#woocommerce-order-items .ioefwp-discount-form input[type="text"],
+	#woocommerce-order-items .ioefwp-discount-form input.ioefwp-discount-amount,
+	#woocommerce-order-items .ioefwp-discount-form input.ioefwp-discount-label {
+		height: 44px;
+		min-height: 44px;
+		width: 100%;
+	}
+
+	#woocommerce-order-items .ioefwp-discount-apply,
+	#woocommerce-order-items .ioefwp-discount-cancel {
+		height: 44px;
+		min-height: 44px;
+	}
+
+	#ioefw-order-terms .ioefwp-saved-terms-divider {
+		display: none;
+	}
+
+	#ioefw-order-terms .ioefwp-saved-terms-picker-wrap {
+		display: block;
+		margin-top: var( --wpds-dimension-gap-sm, 8px );
+	}
+
+	#ioefw-order-terms .ioefwp-saved-terms-picker {
+		max-width: 100%;
+		min-height: 44px;
+		width: 100%;
+	}
 }

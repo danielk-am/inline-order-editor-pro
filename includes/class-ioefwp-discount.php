@@ -128,7 +128,7 @@ final class IOEFWP_Discount {
 			return;
 		}
 		?>
-		<button type="button" class="button ioefwp-discount-open"><?php esc_html_e( 'Add discount', 'inline-order-editor-pro' ); ?></button>
+		<button type="button" class="button ioefwp-discount-open" aria-expanded="false" aria-controls="ioefwp-discount-form"><?php esc_html_e( 'Add discount', 'inline-order-editor-pro' ); ?></button>
 		<?php
 	}
 
@@ -148,17 +148,19 @@ final class IOEFWP_Discount {
 		?>
 		<tr class="ioefwp-discount-row" hidden>
 			<td colspan="3">
-				<span class="ioefwp-discount-form">
-					<label>
-						<span class="screen-reader-text"><?php esc_html_e( 'Discount: an amount or a percentage', 'inline-order-editor-pro' ); ?></span>
-						<input type="text" class="ioefwp-discount-amount" inputmode="decimal" autocomplete="off" size="8" placeholder="<?php esc_attr_e( '10 or 10%', 'inline-order-editor-pro' ); ?>" />
+				<span id="ioefwp-discount-form" class="ioefwp-discount-form">
+					<label class="ioefwp-discount-field">
+						<span class="ioefwp-discount-field__label"><?php esc_html_e( 'Amount or %', 'inline-order-editor-pro' ); ?></span>
+						<input type="text" class="ioefwp-discount-amount" inputmode="text" autocomplete="off" size="8" placeholder="<?php esc_attr_e( '10 or 10%', 'inline-order-editor-pro' ); ?>" />
 					</label>
-					<label>
-						<span class="screen-reader-text"><?php esc_html_e( 'Name of the discount', 'inline-order-editor-pro' ); ?></span>
+					<label class="ioefwp-discount-field">
+						<span class="ioefwp-discount-field__label"><?php esc_html_e( 'Label', 'inline-order-editor-pro' ); ?></span>
 						<input type="text" class="ioefwp-discount-label" autocomplete="off" size="16" maxlength="100" placeholder="<?php esc_attr_e( 'Discount', 'inline-order-editor-pro' ); ?>" />
 					</label>
-					<button type="button" class="button button-primary ioefwp-discount-apply"><?php esc_html_e( 'Take it off', 'inline-order-editor-pro' ); ?></button>
-					<button type="button" class="button-link ioefwp-discount-cancel"><?php esc_html_e( 'Cancel', 'inline-order-editor-pro' ); ?></button>
+					<span class="ioefwp-discount-actions">
+						<button type="button" class="button ioefwp-discount-apply"><?php esc_html_e( 'Apply discount', 'inline-order-editor-pro' ); ?></button>
+						<button type="button" class="button-link ioefwp-discount-cancel"><?php esc_html_e( 'Cancel', 'inline-order-editor-pro' ); ?></button>
+					</span>
 				</span>
 			</td>
 		</tr>
